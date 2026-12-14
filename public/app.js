@@ -12,7 +12,7 @@ const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
 };
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.clipboard}</svg>`;
-const brand = () => `<a href="#/" class="brand"><img alt="" src="assets/ruang-pulih.svg" width="38" height="38">Ruang Pulih</a>`;
+const brand = () => `<a href="#/" class="brand"><img alt="" src="assets/ruang-pulih.svg?v=3" width="29" height="29">Ruang Pulih</a>`;
 const link = (href, label, style = 'primary') => `<a class="button ${style}" href="#${href}">${label}</a>`;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicNav = [['/','Beranda'],['/informasi','Informasi'],['/pengetahuan','Pengetahuan'],['/berita','Berita']];
@@ -64,38 +64,37 @@ const tile = (symbol,title,desc,href,action='Selengkapnya') => `<article class="
 const header = route => `<header class="top"><div class="wrap">${brand()}<nav class="nav" aria-label="Navigasi utama">${publicNav.map(([path,label]) => `<a href="#${path}" ${route === path ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><div class="actions">${activeRole ? link('/'+activeRole+'/dashboard','Dashboard') : link('/masuk','Masuk','plain')+link('/daftar','Daftar')}</div></div></header>`;
 const footer = () => `<footer><div class="wrap"><p>Ruang Pulih · Kesehatan mental mahasiswa</p><p><a href="#/bantuan">Dukungan kampus</a> · <a href="#/informasi">Tentang skrining</a></p></div></footer>`;
 const moods=[
-  ['Sedih','#b8cfeb','M15 32Q24 22 33 32','Coba kirim pesan singkat kepada seseorang yang membuatmu nyaman. Kamu boleh meminta ditemani tanpa menjelaskan semuanya.'],
-  ['Cemas','#d2c6ed','M15 31Q19 26 23 30T33 29','Rasakan kaki menapak di lantai. Lihat sekeliling dan sebutkan tiga benda yang bisa kamu lihat.'],
-  ['Biasa saja','#efdcad','M17 30H31','Ambil jeda sebentar. Perhatikan apakah kamu perlu minum, makan, atau beristirahat.'],
-  ['Tenang','#b8d9be','M15 27Q24 37 33 27','Apa yang membantumu merasa tenang? Sisihkan sedikit waktu untuk mengulanginya besok.'],
-  ['Senang','#ffc47d','M14 27H34Q24 44 14 27Z','Ingat satu hal kecil yang membuatmu senang hari ini. Kamu bisa membagikannya kepada teman.']
+  ['Sedih','M15 32Q24 22 33 32','Coba kirim pesan singkat kepada seseorang yang membuatmu nyaman. Kamu boleh meminta ditemani tanpa menjelaskan semuanya.'],
+  ['Cemas','M15 31Q19 26 23 30T33 29','Rasakan kaki menapak di lantai. Lihat sekeliling dan sebutkan tiga benda yang bisa kamu lihat.'],
+  ['Biasa saja','M17 30H31','Ambil jeda sebentar. Perhatikan apakah kamu perlu minum, makan, atau beristirahat.'],
+  ['Tenang','M15 27Q24 37 33 27','Apa yang membantumu merasa tenang? Sisihkan sedikit waktu untuk mengulanginya besok.'],
+  ['Senang','M14 27H34Q24 44 14 27Z','Ingat satu hal kecil yang membuatmu senang hari ini. Kamu bisa membagikannya kepada teman.']
 ];
 function face(i) {
-  const [label,color,mouth]=moods[i];
+  const [label,mouth]=moods[i];
   return `<button data-action="mood" data-index="${i}" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true">
-    <circle cx="24" cy="24" r="23" fill="${color}"/>
-    <g fill="none" stroke="#243d34" stroke-width="2.4" stroke-linecap="round">
+    <circle cx="24" cy="24" r="22" stroke="currentColor" stroke-width="2" fill="none"/>
+    <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
     <path d="${i>2?'M12 20q4 -6 8 0M28 20q4 -6 8 0':'M16 18v3M32 18v3'}"/>
-    <path d="${mouth}" fill="${i===4?'#243d34':'none'}"/></g></svg>${label}</button>`;
+    <path d="${mouth}" fill="${i===4?'currentColor':'none'}"/></g></svg>${label}</button>`;
 }
 function home() {
   const articles=(state.posts||[]).filter(r=>r[4]==='pengetahuan').slice(0,3);
-  return `<main id="main"><section class="landscape">
+  return `<main id="main"><section class="screening-intro">
     <div class="wrap">
-      <div class="kicker">Kesehatan mental mahasiswa</div>
-      <h1>Ruang untuk<br><em>mendengar diri.</em></h1>
-      <p>Kenali tanda stres, depresi, dan kecemasan lewat 21 pertanyaan singkat. Jawab pelan-pelan, sesuai yang kamu rasakan.</p>
+      <h1>Skrining kesehatan mental</h1>
+      <p>Jawab 21 pertanyaan tentang dua minggu terakhir untuk mengenali tanda stres, depresi, dan kecemasan.</p>
       <div class="actions">${link('/mahasiswa/skrining',`Mulai skrining ${icon('arrow')}`)}${link('/informasi','Cara kerja','secondary')}</div>
       <small>${icon('shield')} Hasil pribadi · Bukan diagnosis medis</small>
     </div>
   </section>
-  <section class="pulse wrap"><div><h2>Bagaimana perasaanmu hari ini?</h2><p>Pilih yang paling dekat. Pilihanmu tidak disimpan.</p></div>
+  <section class="pulse wrap"><div><h2>Apa yang kamu rasakan hari ini?</h2><p>Pilihanmu tidak disimpan.</p></div>
     <div class="moods" role="group" aria-label="Suasana hati">${moods.map((_,i)=>face(i)).join('')}</div>
     <div id="reflection" role="status"></div>
   </section>
-  ${articles.length?`<section class="library wrap"><div class="between"><h2>Bacaan untukmu</h2><a class="textlink" href="#/pengetahuan">Lihat semua ${icon('arrow')}</a></div>
-    <div class="reading-list">${articles.map(([slug,title,intro],i)=>`<a href="#/pengetahuan/${encodeURIComponent(slug)}"><span>0${i+1}</span><strong>${escape(title)}</strong><p>${escape(intro)}</p>${icon('arrow')}</a>`).join('')}</div></section>`:''}
-  <section class="support"><div class="wrap between"><div><h2>Butuh teman bicara?</h2><p>Cari tahu cara menghubungi konselor di kampusmu.</p></div>${link('/bantuan','Dukungan kampus','secondary')}</div></section>
+  ${articles.length?`<section class="library wrap"><div class="between"><h2>Bacaan</h2><a class="textlink" href="#/pengetahuan">Lihat semua ${icon('arrow')}</a></div>
+    <div class="reading-list">${articles.map(([slug,title,intro])=>`<a href="#/pengetahuan/${encodeURIComponent(slug)}"><strong>${escape(title)}</strong><p>${escape(intro)}</p>${icon('arrow')}</a>`).join('')}</div></section>`:''}
+  <section class="support"><div class="wrap between"><div><h2>Konseling kampus</h2><p>Cari tahu cara menghubungi konselor di kampusmu.</p></div>${link('/bantuan','Dukungan kampus','secondary')}</div></section>
   </main>`;
 }
 function help() {
@@ -354,7 +353,7 @@ app.addEventListener('click', async event => {
   if(action==='mood') {
     const selected=button.getAttribute('aria-pressed')==='false';
     document.querySelectorAll('.moods button').forEach(el=>el.setAttribute('aria-pressed',String(el===button && selected)));
-    document.querySelector('#reflection').textContent=selected ? moods[index][3] : '';
+    document.querySelector('#reflection').textContent=selected ? moods[index][2] : '';
   }
   if(action==='retry') location.reload();
   if(action==='install') {
