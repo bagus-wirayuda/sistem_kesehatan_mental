@@ -18,8 +18,11 @@ function field($value,$limit=60): string {
     check(is_string($value) && trim($value)!=='' && preg_match('/^.{1,'.$limit.'}$/usD',trim($value)),'Periksa isi dan panjang kolom.');
     return trim($value);
 }
+function demoAllowed(): int {
+    return (int)(localRequest() && (!getenv('APP_ENV') || getenv('APP_ENV')==='local'));
+}
 function user() {
-    return queryDb('SELECT id,name,role,(SELECT label FROM faculties WHERE code=users.faculty_code) AS faculty FROM users WHERE id=? AND active=1 AND session_version=?',[$_SESSION['uid']??0,$_SESSION['sv']??0])->fetch(PDO::FETCH_ASSOC);
+    return queryDb('SELECT id,name,role,(SELECT label FROM faculties WHERE code=users.faculty_code) AS faculty FROM users WHERE id=? AND active=1 AND session_version=? AND (local_demo=0 OR ?=1)',[$_SESSION['uid']??0,$_SESSION['sv']??0,demoAllowed()])->fetch(PDO::FETCH_ASSOC);
 }
 function requireAccess(array $user,string $permission): void {
     check(rows('SELECT 1 FROM role_permissions WHERE role_code=? AND permission_code=?',
@@ -152,7 +155,7 @@ try {
             $id=$db->lastInsertId();
             $version=1;
         } else {
-            $account=queryDb('SELECT id,password_hash,session_version FROM users WHERE username=? AND active=1',[$username])->fetch();
+            $account=queryDb('SELECT id,password_hash,session_version FROM users WHERE username=? AND active=1 AND (local_demo=0 OR ?=1)',[$username,demoAllowed()])->fetch();
             check($account && password_verify($password,$account['password_hash']),'Username atau kata sandi salah, atau akun nonaktif.',401);
             $id=$account['id'];
             $version=$account['session_version'];

@@ -4,6 +4,25 @@
 
 Prototipe edukasi untuk mengaudit aturan dalam makalah RBR kesehatan mental mahasiswa yang merujuk Wahyuni dan Winarso (2022). PHP native 8.1+, PDO MySQL, MySQL 8 dan JavaScript tanpa framework. Gunakan data simulasi. Aplikasi ini belum divalidasi untuk layanan klinis.
 
+## Langsung uji di XAMPP
+
+Aktifkan Apache dan MySQL. Dari folder proyek di CMD jalankan:
+
+```bat
+git pull --ff-only origin main
+php database.php install
+```
+
+Jika PHP belum ada di PATH, gunakan `C:\xampp\php\php.exe database.php install`. Buka [halaman login](http://localhost/sistem_kesehatan_mental/public/#/masuk).
+
+| Peran | Username | Password uji |
+|---|---|---|
+| Admin | demo_admin | Demo1234 |
+| Pakar | demo_pakar | Demo1234 |
+| Mahasiswa | demo_mahasiswa | Demo1234 |
+
+Akun demo terpisah dari akun pribadi. Gunakan hanya pada localhost dengan data simulasi. Akun uji memiliki akses sesuai perannya ke database yang sama. Jangan gunakan pada server berisi data nyata. Atur APP_ENV=production pada PHP CLI dan server web untuk menolak akses demo saat deployment. Akun yang dinonaktifkan, diubah, atau memiliki nama yang sama tidak ditimpa.
+
 ## Instalasi langsung dengan PHP 8.1 atau lebih baru
 
 Aktifkan MySQL di XAMPP. Cadangkan database lama sebelum pembaruan. Buka terminal di folder proyek yang berisi database.php. PHP CLI memerlukan ekstensi pdo_mysql.
@@ -26,7 +45,7 @@ Pada XAMPP standar, program memakai root lokal tanpa kata sandi hanya untuk pema
 - Cadangkan database sebelum pembaruan. Program tidak membuat cadangan otomatis.
 - Hanya basis data kosong yang diisi dari schema.sql. Database lama diperiksa sebelum migrasi. Akun dan riwayat tidak perlu diimpor ulang.
 - Tabel schema_migrations mencatat nama berkas, checksum SHA-256 dan waktu selesai UTC. Pemanggilan berikutnya hanya memproses migrasi baru. Kunci MySQL menghindari dua pemasangan bersamaan.
-- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0012_nama_perubahan.sql` setelah 0011. Gunakan satu pernyataan SQL tanpa DELIMITER. Jalankan `php database.php schema` untuk menyusun ulang schema.sql dari berkas migrasi lalu `php tests/schema.php` untuk memverifikasi hasilnya. Perintah schema hanya memperbarui file SQL.
+- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0014_nama_perubahan.sql` setelah 0013. Gunakan satu pernyataan SQL tanpa DELIMITER. Jalankan `php database.php schema` untuk menyusun ulang schema.sql dari berkas migrasi lalu `php tests/schema.php` untuk memverifikasi hasilnya. Perintah schema hanya memperbarui file SQL.
 - Jika checksum berbeda, pulihkan file asli dari Git. Jika applied_at kosong, hentikan pembaruan dan periksa hasil SQL karena MySQL dapat menyimpan perubahan struktur meskipun proses terputus. Pulihkan cadangan yang terverifikasi sebelum mengulang bila diperlukan. Jangan mengosongkan riwayat migrasi.
 
 ## Akses langsung melalui XAMPP lokal
@@ -61,7 +80,7 @@ php -S 127.0.0.1:8000 -t public
 
 Buka http://127.0.0.1:8000/ di browser. Untuk Apache atau XAMPP, arahkan DocumentRoot hanya ke folder `public` dan atur variabel di konfigurasi server. Jangan publikasikan direktori induk. Bila menggunakan soket Unix, isi DB_SOCKET dengan lokasi soket sebagai pengganti host dan port.
 
-## Akses
+## Akses akun pribadi
 
 Gunakan `php database.php install` untuk instalasi lokal pertama atau `php database.php update` untuk pembaruan dari GitHub. Keduanya mengaktifkan akun awal dan menampilkan kata sandi acak **sekali** di terminal. Simpan di pengelola kata sandi. Jangan bagikan tangkapan layar terminal. Login di [Ruang Pulih](http://localhost/sistem_kesehatan_mental/public/#/masuk).
 
@@ -79,7 +98,7 @@ Pendaftaran publik selalu membuat akun mahasiswa. Untuk memberikan akses khusus 
 
 Muat ulang halaman. Admin dapat menetapkan peran pakar lewat Pengguna, menonaktifkan akun lain, mengelola daftar fakultas, artikel dan berita, serta mengunduh rekap mingguan CSV. Tanggal laporan menggunakan UTC. Pakar dapat meninjau pemetaan, mengedit pernyataan, ambang, dan saran. Pemetaan serta bobot dibuat tetap mengikuti makalah. Mahasiswa dapat melihat riwayatnya sendiri. Peran admin dan rincian izin mengikuti desain proyek dan merupakan keputusan implementasi.
 
-## Data dan aturan versi 11
+## Data dan aturan versi 13
 
 Instalasi baru dan pembaruan memakai migrasi yang sama. Isi awal mencakup 21 gejala, 4 bobot frekuensi, 3 kelompok, 15 interval, 5 saran umum, dan 15 saran khusus. Menu Basis pengetahuan memperlihatkan hubungan gejala, interval dan kode saran. Saran dan isi artikel bersifat edukatif. Pakar harus meninjau redaksi dan ambang sebelum penerapan di kampus.
 

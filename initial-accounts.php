@@ -39,3 +39,31 @@ function prepareInitialAccounts(PDO $admin, ?string $reset=null): void {
     }
     if ($reset!==null) throw new RuntimeException('Akun awal tidak aktif atau peran sudah berubah.');
 }
+
+// Public test fixture for local development. Never reuse a real account.
+function prepareDemoAccounts(PDO $admin): void {
+    if (getenv('APP_ENV') && getenv('APP_ENV')!=='local') return;
+    if (!in_array(getenv('DB_HOST') ?: 'localhost',['localhost','127.0.0.1','::1'],true)) return;
+    $find=$admin->prepare('SELECT id,role,active,password_hash FROM users WHERE username=? AND local_demo=1');
+    $enable=$admin->prepare("UPDATE users SET password_hash=?,active=1 WHERE id=? AND local_demo=1 AND password_hash='!demo' AND active=0");
+    echo "\nAKUN UJI LOCALHOST | Username | Password\n";
+    foreach (['admin','pakar','mahasiswa'] as $role) {
+        $name='demo_'.$role;
+        $find->execute([$name]);
+        $row=$find->fetch(PDO::FETCH_ASSOC);
+        if (!$row || $row['role']!==$role) {
+            echo "$name sudah dipakai atau peran berubah. Akun lama dipertahankan.\n";
+            continue;
+        }
+        $password='Demo1234';
+        if (!$row['active'] && $row['password_hash']==='!demo') {
+            $enable->execute([password_hash($password,PASSWORD_DEFAULT),$row['id']]);
+            if ($enable->rowCount()!==1) throw new RuntimeException("Gagal memasang $name.");
+        } elseif (!$row['active'] || !password_verify($password,$row['password_hash'])) {
+            echo "$name dinonaktifkan atau sandinya sudah diganti.\n";
+            continue;
+        }
+        echo "$role | $name | $password\n";
+    }
+    echo "Khusus pengujian lokal. Gunakan data simulasi.\n";
+}

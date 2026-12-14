@@ -79,6 +79,7 @@ try {
         $admin->commit();
         echo "Akses $role aktif. Silakan masuk ulang.\n";
     }
+    if ($command==='install') prepareDemoAccounts($admin);
     echo "Database ruang_pulih siap. Koneksi aplikasi berhasil.\n";
 } catch (Throwable $e) {
     $message=$e->getMessage();

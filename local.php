@@ -1,9 +1,13 @@
 <?php
 require_once __DIR__.'/migrations.php';
-function localInstallAllowed(): bool {
+function localRequest(): bool {
     return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)
         && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')
         && !isset($_SERVER['HTTP_X_FORWARDED_FOR']) && !isset($_SERVER['HTTP_FORWARDED'])
+        && !isset($_SERVER['HTTP_X_REAL_IP']);
+}
+function localInstallAllowed(): bool {
+    return localRequest()
         && !getenv('DB_HOST') && !getenv('DB_USER') && !getenv('DB_SOCKET')
         && !getenv('DB_PASSWORD') && !getenv('DB_PORT')
         && !file_exists(__DIR__.'/config.local.php');

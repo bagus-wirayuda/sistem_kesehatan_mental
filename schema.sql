@@ -172,3 +172,16 @@ SELECT CASE WHEN existing.id IS NULL THEN r.code
 FROM roles r LEFT JOIN users existing ON existing.username=r.code
 WHERE r.code IN ('admin','pakar','mahasiswa');
 INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0011_initial_accounts.sql','979fcdaa0bd075e127f7cc2979d87d895e6202facfc8b4dbf1793760026e74aa',UTC_TIMESTAMP());
+
+-- 0012_local_demo.sql
+ALTER TABLE users ADD COLUMN local_demo BOOLEAN NOT NULL DEFAULT FALSE;
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0012_local_demo.sql','6bc4b40b6df6477cebd3f4a3f4a885fb99af9f96aa1c46a24759f187577e7d86',UTC_TIMESTAMP());
+
+-- 0013_demo_accounts.sql
+-- Akun simulasi terkunci sampai instalasi PHP lokal.
+INSERT INTO users(username,name,role,password_hash,active,local_demo)
+SELECT CONCAT('demo_',r.code),CONCAT('Demo ',r.label),r.code,'!demo',0,1
+FROM roles r
+WHERE r.code IN ('admin','pakar','mahasiswa')
+AND NOT EXISTS (SELECT 1 FROM users u WHERE u.username=CONCAT('demo_',r.code));
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0013_demo_accounts.sql','195d85ad8e30c83fb82f397d5904d2774ca23008dfdd717833415df313bf0979',UTC_TIMESTAMP());
