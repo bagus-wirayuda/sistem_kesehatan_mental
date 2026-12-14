@@ -1,5 +1,6 @@
 <?php
 require __DIR__.'/../db.php';
+require __DIR__.'/../local.php';
 require __DIR__.'/../inference.php';
 ini_set('display_errors','0');
 header('Content-Type: application/json; charset=utf-8');
@@ -107,6 +108,12 @@ function ctype_digit_safe($v): bool {
 }
 try {
     $_SESSION['token']??=bin2hex(random_bytes(32));
+    if (isset($_GET['install'])) {
+        check($_SERVER['REQUEST_METHOD']==='POST' && localInstallAllowed()
+            && hash_equals($_SESSION['token'],$_SERVER['HTTP_X_CSRF']??''),'Penyiapan lokal tidak tersedia.',403);
+        installLocal();
+        send(['ok'=>true]);
+    }
     $db=connect();
     $db->exec("SET time_zone = '+00:00'");
     $user=user();
@@ -156,5 +163,8 @@ try {
 } catch (Throwable $e) {
     if (($e->errorInfo[1]??0)===1062) send(['error'=>'Username atau kode sudah digunakan.'],409);
     error_log('Ruang Pulih: '.get_class($e).' '.$e->getCode());
-    send(['error'=>'Layanan tidak tersedia. Periksa konfigurasi basis data.'],500);
+    if ($_SERVER['REQUEST_METHOD']==='GET' && localInstallAllowed()) {
+        send(['install'=>true,'token'=>$_SESSION['token']],503);
+    }
+    send(['error'=>'Periksa layanan MySQL, ekstensi pdo_mysql dan konfigurasi di README.'],503);
 }

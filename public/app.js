@@ -35,11 +35,16 @@ const tables = {
 let state = {step:0,answers:[],result:null,names:{},history:[],logs:[],tables:{}};
 let questions=[], options=[], activeRole;
 async function sync(action, payload={}) {
-  const response = await fetch('api.php',action ? {
+  const response = await fetch(action==='install'?'api.php?install=1':'api.php',action ? {
     method:'POST',headers:{'Content-Type':'application/json','X-CSRF':state.token},
     body:JSON.stringify({...payload,action})
   } : {});
   const data=await response.json();
+  if(data.install) {
+    state.token=data.token;
+    state.install=true;
+    throw Error('Basis data belum terhubung.');
+  }
   if(!response.ok) throw Error(data.error);
   if(action==='logout') return;
   if(data.user?.role==='admin') data.tables.konten=data.posts;
@@ -192,10 +197,19 @@ function render() {
     location.replace('#/masuk');
     return;
   }
+  if(state.offline && ['masuk','daftar','berita','pengetahuan'].includes(role)) {
+    app.innerHTML=header(route)+`<main id="main" class="page"><div class="wrap"><section class="panel screen">
+      <h1>Hubungkan basis data</h1>
+      <p>Aktifkan MySQL di XAMPP untuk membuka akun, artikel, dan skrining.</p>
+      ${state.install?'<p>Untuk XAMPP lokal dengan pengaturan standar, siapkan basis data dan akun aplikasi. Tabel yang sudah ada tidak akan ditimpa.</p><button class="button primary" data-action="install">Siapkan database lokal</button>':''}
+      <button class="button secondary" data-action="retry">Coba lagi</button>
+      <p class="status" role="status">${escape(state.offline)}</p></section></div></main>`+footer();
+    return;
+  }
   app.innerHTML = Object.hasOwn(roles, role) ? workspace(role, page) : header(route) + publicPage(route) + footer();
 }
 window.addEventListener('hashchange', () => {
-  if (!state.token) return;
+  if (!state.token && !state.offline) return;
   if (location.hash === '#main') return;
   render();
   window.scrollTo(0,0);
@@ -287,6 +301,19 @@ app.addEventListener('click', async event => {
   if (!button) return;
   const {page} = getRoute();
   const {action,index} = button.dataset;
+  if(action==='retry') location.reload();
+  if(action==='install') {
+    button.disabled=true;
+    try {
+      await sync('install');
+      location.reload();
+    } catch(error) {
+      const status=document.querySelector('.status');
+      if(status) status.textContent=error.message+' Jika MySQL memakai kata sandi khusus, ikuti konfigurasi manual di README.';
+      button.disabled=false;
+    }
+    return;
+  }
   if (action === 'account') {
     const account = button.closest('.account');
     toggleAccount(account,event.pointerType === 'mouse' || !account.classList.contains('open'));
@@ -328,4 +355,4 @@ app.addEventListener('click', async event => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 });
-sync().then(render).catch(error=>{app.textContent=error.message;});
+sync().catch(error=>{state.offline=error.message;}).then(render);

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script defer src="app.js"></script>
+<script defer src="app.js?v=2"></script>
 </head>
 <body><a class="skip" href="#main">Lompat ke konten</a><div id="app"></div></body>
 </html>

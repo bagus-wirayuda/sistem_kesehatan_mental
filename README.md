@@ -2,7 +2,16 @@
 
 Prototipe edukasi untuk mengaudit aturan dalam makalah RBR kesehatan mental mahasiswa yang merujuk Wahyuni dan Winarso (2022). PHP native 8.1+, PDO MySQL, MySQL 8 dan JavaScript tanpa framework. Gunakan data simulasi. Aplikasi ini belum divalidasi untuk layanan klinis.
 
-## Menjalankan di komputer lokal
+## Akses langsung melalui XAMPP lokal
+
+1. Simpan proyek lengkap termasuk file `.htaccess` di `htdocs/sistem_kesehatan_mental`. Jika sudah dikloning, jalankan `git pull --ff-only origin main` di folder tersebut.
+2. Aktifkan Apache dan MySQL di XAMPP (PHP 8.1 atau lebih baru, AllowOverride All). Buka http://localhost/sistem_kesehatan_mental/ untuk masuk langsung ke beranda Ruang Pulih.
+3. Klik **Daftar**. Jika diminta, klik **Siapkan database lokal** sekali. Fitur ini khusus localhost, port database 3306, konfigurasi awal XAMPP dengan root tanpa kata sandi, dan folder proyek yang dapat ditulis Apache. Proses hanya mengimpor schema.sql jika database kosong. Aplikasi kemudian memakai akun MySQL khusus yang kredensialnya disimpan di `config.local.php`. Jangan bagikan file tersebut.
+4. Jika MySQL memakai kata sandi khusus atau port berbeda, gunakan konfigurasi manual. Untuk instalasi yang sudah memiliki tabel, lewati impor skema. Jika Apache melarang .htaccess, gunakan DocumentRoot public seperti di bawah.
+
+Gunakan cara ini hanya untuk pengembangan di komputer sendiri. Hindari membuka akses jaringan ke XAMPP. Untuk hosting gunakan DocumentRoot public serta akun MySQL terbatas.
+
+## Konfigurasi manual
 
 1. Aktifkan ekstensi PHP `pdo_mysql` dan pastikan PHP bisa menyimpan sesi. Jalankan MySQL. Dari folder proyek, impor skema sekali ke basis data baru dengan `mysql -u root -p < schema.sql` atau gunakan menu Import phpMyAdmin.
 2. Buat akun khusus aplikasi di MySQL. Ganti kata sandi contoh sebelum menjalankan perintah ini.
