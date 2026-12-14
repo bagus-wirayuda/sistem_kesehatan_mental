@@ -12,7 +12,7 @@ const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
 };
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.clipboard}</svg>`;
-const brand = () => `<a href="#/" class="brand"><img class="mark" src="assets/ruang-pulih.svg" alt="" width="38" height="38">Ruang Pulih</a>`;
+const brand = () => `<a href="#/" class="brand"><span class="mark">${icon('heart')}</span>Ruang Pulih</a>`;
 const link = (href, label, style = 'primary') => `<a class="button ${style}" href="#${href}">${label}</a>`;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicNav = [['/','Beranda'],['/informasi','Informasi'],['/pengetahuan','Pengetahuan'],['/berita','Berita']];
@@ -63,7 +63,7 @@ const tile = (symbol,title,desc,href,action='Selengkapnya') => `<article class="
 const header = route => `<header class="top"><div class="wrap">${brand()}<nav class="nav" aria-label="Navigasi utama">${publicNav.map(([path,label]) => `<a href="#${path}" ${route === path ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><div class="actions">${activeRole ? link('/'+activeRole+'/dashboard','Dashboard') : link('/masuk','Masuk','plain')+link('/daftar','Daftar')}</div></div></header>`;
 const footer = () => `<footer><div class="wrap"><p>Ruang Pulih · Kesehatan mental mahasiswa</p><p><a href="#/bantuan">Dukungan kampus</a> · <a href="#/informasi">Tentang skrining</a></p></div></footer>`;
 function home() {
-  return `<main id="main"><section class="hero"><div class="wrap"><div><div class="eyebrow">Kesehatan mental mahasiswa</div><h1>Kenali apa yang<br>kamu <span>rasakan.</span></h1><p>Luangkan waktu untuk memahami kondisi mentalmu, mengenali tanda awal, dan menemukan langkah yang bisa kamu ambil.</p><div class="actions">${link('/mahasiswa/skrining',`Mulai skrining ${icon('arrow')}`)}${link('/informasi','Cara kerja','secondary')}</div><div class="note">${icon('shield')} Hasil tersimpan di akun pribadimu</div></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div><div class="art-logo"><img src="assets/ruang-pulih.svg" alt="" width="126" height="126"></div><div class="glass"><span class="tileIcon">${icon('clipboard')}</span><div><strong>Skrining mandiri</strong><small>21 pertanyaan · 3 kelompok</small></div></div></div></div></section>
+  return `<main id="main"><section class="hero"><div class="wrap"><div><div class="eyebrow">Kesehatan mental mahasiswa</div><h1>Kenali apa yang<br>kamu <span>rasakan.</span></h1><p>Luangkan waktu untuk memahami kondisi mentalmu, mengenali tanda awal, dan menemukan langkah yang bisa kamu ambil.</p><div class="actions">${link('/mahasiswa/skrining',`Mulai skrining ${icon('arrow')}`)}${link('/informasi','Cara kerja','secondary')}</div><div class="note">${icon('shield')} Jawaban dan hasil skrining disimpan di riwayat akun pribadimu</div></div><div class="photo"><img src="assets/mahasiswa.webp" alt="Mahasiswa menulis di perpustakaan kampus" width="600" height="435"><div class="glass"><span class="tileIcon">${icon('heart')}</span><div><strong>Skrining mandiri</strong><small>21 pertanyaan · 3 kelompok</small></div></div></div></div></section>
   <section class="section"><div class="wrap"><h2>Pilih langkah pertamamu</h2><p class="intro">Mulai dari hal yang paling kamu butuhkan hari ini.</p><div class="grid">
   ${tile('clipboard','Cek kondisimu','Jawab pertanyaan singkat seputar pengalamanmu dalam dua minggu terakhir.','/mahasiswa/skrining','Mulai skrining')}
   ${tile('book','Pahami gejalanya','Baca tentang stres akademik, kebiasaan tidur, dan cara mencari bantuan.','/pengetahuan','Baca panduan')}
@@ -111,7 +111,16 @@ function authPage(register) {
   const form = register
     ? `<label>Nama lengkap<input name="name" autocomplete="name" maxlength="60" required></label><label>Username<input name="username" autocomplete="username" maxlength="60" required></label><label>Kata sandi<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>`
     : `<label>Username<input name="username" autocomplete="username" required></label><label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>`;
-  return `<main id="main" class="page auth-page"><div class="wrap"><div class="auth"><form id="auth" class="panel" data-register="${register}"><img class="auth-logo" src="assets/ruang-pulih.svg" alt="" width="49" height="49"><h1>${register ? 'Daftar sebagai mahasiswa' : 'Masuk ke Ruang Pulih'}</h1><div class="fields">${form}</div><button class="button primary auth-submit" type="submit">${register ? 'Daftar' : 'Masuk'}</button><p id="auth-status" class="status" role="status"></p><p class="auth-switch">${register ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="#/${register ? 'masuk' : 'daftar'}">${register ? 'Masuk' : 'Daftar'}</a></p></form></div></div></main>`;
+  return `<main id="main" class="page"><div class="wrap"><div class="auth">
+    <h1>${register ? 'Daftar sebagai mahasiswa' : 'Masuk ke Ruang Pulih'}</h1>
+    <p class="intro">${register ? 'Buat akun untuk menyimpan hasil skriningmu.' : 'Gunakan username dan kata sandi akunmu.'}</p>
+    <form id="auth" class="panel" data-register="${register}">
+      <div class="fields">${form}</div>
+      <button class="button primary" type="submit">${register ? 'Buat akun' : 'Masuk'}</button>
+      <p id="auth-status" class="status" role="status"></p>
+      <small>${register ? 'Gunakan kata sandi minimal 8 karakter.' : 'Keluar dari akun setelah menggunakan perangkat bersama.'}</small>
+      <a class="textlink" href="#/${register ? 'masuk' : 'daftar'}">${register ? 'Sudah punya akun? Masuk' : 'Daftar sebagai mahasiswa'}</a>
+    </form></div></div></main>`;
 }
 function accountMenu(role) {
   return `<div class="account"><button type="button" class="avatar" aria-label="Menu profil" aria-expanded="false" aria-controls="account-menu" data-action="account">${icon('user')}</button><div class="account-popover" id="account-menu"><div class="account-heading"><strong>${escape(state.names[role] || roles[role])}</strong><small>${roles[role]}</small></div><a href="#/${role}/profil">${icon('user')} Profil</a><a href="#/${role}/pengaturan">${icon('settings')} Pengaturan</a><button type="button" data-action="logout">${icon('logout')} Keluar</button></div></div>`;
@@ -179,7 +188,7 @@ function workspace(role, page) {
     if (page === 'pengaturan') body = `<form id="settings" class="panel screen"><h2>Nama tampilan</h2><div class="fields"><label>Nama lengkap<input name="name" autocomplete="name" value="${escape(state.names[role] || roles[role])}" maxlength="60" required></label></div><button class="button primary" type="submit">Simpan perubahan</button><p id="status" class="status" role="status"></p></form>`;
   }
   const description = page === 'skrining' ? 'Refleksi singkat tentang kondisi mentalmu.' : '';
-  return `<div class="workspace"><aside class="side">${brand()}<small>Ruang ${roles[role].toLowerCase()}</small><nav aria-label="Menu ${roles[role]}">${menus[role].filter(([key]) => key !== 'pengaturan').map(([key,label,symbol]) => `<a href="#/${role}/${key}" ${page === key ? 'aria-current="page"' : ''}>${icon(symbol)}${label}</a>`).join('')}</nav></aside><div><header class="worktop"><a href="#/${role}/dashboard" class="work-label">Ruang ${roles[role].toLowerCase()}</a>${accountMenu(role)}</header><main class="workmain" id="main"><h1>${title}</h1>${description ? `<p class="intro">${description}</p>` : ''}${body}</main></div></div>`;
+  return `<div class="workspace"><aside class="side">${brand()}<small>Ruang ${roles[role].toLowerCase()}</small><nav aria-label="Menu ${roles[role]}">${menus[role].map(([key,label,symbol]) => `<a href="#/${role}/${key}" ${page === key ? 'aria-current="page"' : ''}>${icon(symbol)}${label}</a>`).join('')}</nav></aside><div><header class="worktop"><a href="#/${role}/dashboard" class="work-label">Ruang ${roles[role].toLowerCase()}</a>${accountMenu(role)}</header><main class="workmain" id="main"><h1>${title}</h1>${description ? `<p class="intro">${description}</p>` : ''}${body}</main></div></div>`;
 }
 function getRoute() {
   const route = location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
