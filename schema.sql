@@ -1,3 +1,7 @@
+-- Ruang Pulih | MySQL 8 / MariaDB | Untuk instalasi kosong.
+-- Database aktif: gunakan php database.php install agar data tetap terjaga.
+-- Akun, riwayat skrining dan log akan terisi saat aplikasi digunakan.
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS ruang_pulih CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ruang_pulih;
 CREATE TABLE users (
@@ -64,3 +68,54 @@ INSERT INTO posts VALUES ('rutinitas-tidur', 'Menjaga rutinitas tidur', 'Coba la
 INSERT INTO posts VALUES ('konseling-kampus', 'Memulai percakapan dengan konselor', 'Apa yang bisa kamu siapkan sebelum konseling pertama.', 'Kamu bisa menulis hal yang ingin dibahas atau pertanyaan tentang kerahasiaan layanan. Hubungi bagian kemahasiswaan untuk menanyakan cara membuat janji dengan konselor kampus.', 'pengetahuan');
 INSERT INTO posts VALUES ('pekan-kesejahteraan', 'Pekan Kesejahteraan Mahasiswa', 'Kesejahteraan mahasiswa', 'Lokakarya manajemen stres dan sesi pengenalan konseling adalah dua jenis kegiatan yang bisa kamu cari melalui kanal kemahasiswaan. Periksa pengumuman resmi kampus untuk mengetahui jadwal yang tersedia.', 'berita');
 INSERT INTO posts VALUES ('ruang-cerita', 'Ruang cerita mahasiswa', 'Kehidupan kampus', 'Ruang cerita memberi mahasiswa kesempatan berbagi pengalaman beradaptasi dengan perkuliahan dalam kelompok kecil. Tanyakan pada organisasi mahasiswa atau bagian kemahasiswaan tentang kegiatan sejenis di kampusmu.', 'berita');
+
+-- Migrasi otomatis di bawah ini. Jalankan php database.php schema untuk memperbarui.
+CREATE TABLE IF NOT EXISTS schema_migrations (
+        filename VARCHAR(180) PRIMARY KEY,
+        checksum CHAR(64) NOT NULL,
+        applied_at DATETIME NULL
+    ) ENGINE=InnoDB;
+
+-- 0001_users_role_active.sql
+CREATE INDEX idx_users_role_active ON users (role, active);
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0001_users_role_active.sql','fb2fca2613e45c6faf7ad66059468410915ae32c3f1b3266d177e206d0114042',UTC_TIMESTAMP());
+
+-- 0002_group_guidance.sql
+CREATE TABLE guidance (
+ category CHAR(2) NOT NULL,
+ tier TINYINT NOT NULL,
+ tip VARCHAR(500) NOT NULL,
+ PRIMARY KEY (category,tier),
+ FOREIGN KEY (category,tier) REFERENCES thresholds(category,tier)
+);
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0002_group_guidance.sql','1af1c7b9741c05930f8a5a2bc902469f27b4d9be3e6283779506e27ff46ce801',UTC_TIMESTAMP());
+
+-- 0003_guidance_data.sql
+INSERT INTO guidance (category,tier,tip) VALUES
+('P1',1,'Sisakan waktu istirahat di antara kegiatan kuliah, termasuk saat jadwal terasa ringan.'),
+('P1',2,'Pilih satu tugas yang paling mendesak. Pecah menjadi langkah kecil dan ambil jeda setelah menyelesaikan satu langkah.'),
+('P1',3,'Catat tekanan yang paling mengganggu tidur atau belajar. Bahas pilihan penyesuaian beban kuliah dengan dosen wali.'),
+('P1',4,'Minta bantuan orang tepercaya untuk mengatur tenggat dan menghubungi layanan konseling hari ini.'),
+('P1',5,'Tunda dulu kegiatan yang bisa ditunda. Mintalah pendamping untuk menghubungi layanan kesehatan hari ini.'),
+('P2',1,'Luangkan waktu untuk kegiatan yang kamu sukai dan jaga hubungan dengan orang terdekat.'),
+('P2',2,'Coba satu kegiatan ringan yang biasanya menyenangkan, seperti berjalan sebentar bersama teman.'),
+('P2',3,'Bila sulit memulai aktivitas, pilih satu kebutuhan dasar dahulu, seperti makan atau mandi. Ceritakan perubahan minat dan energi saat konseling.'),
+('P2',4,'Beri tahu seseorang yang kamu percaya tentang perubahan suasana hati dan minta bantuan untuk membuat janji hari ini.'),
+('P2',5,'Mintalah seseorang menemanimu untuk mendapatkan penilaian langsung hari ini. Jika kamu merasa tidak aman, segera menuju IGD.'),
+('P3',1,'Perhatikan situasi yang membuatmu tegang dan kegiatan yang membantumu kembali tenang.'),
+('P3',2,'Saat khawatir, rasakan telapak kaki di lantai dan sebutkan tiga benda yang terlihat di sekitarmu.'),
+('P3',3,'Catat kapan rasa panik muncul dan apa yang kamu hindari karenanya. Bawa catatan itu saat konseling.'),
+('P3',4,'Cari tempat yang aman dan minta seseorang menemani saat kamu menghubungi tenaga kesehatan. Keluhan fisik juga perlu diperiksa.'),
+('P3',5,'Jika saat ini ada sesak berat, nyeri dada, atau hampir pingsan, segera cari pertolongan darurat. Jangan menganggap penyebabnya pasti kecemasan.');
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0003_guidance_data.sql','255e058e0d4bcce4766c60465e227e04b69b8dafce8e10fdf1d7318e0220998a',UTC_TIMESTAMP());
+
+-- 0004_faculty_options.sql
+INSERT INTO faculties(code,label,status)
+SELECT 'UMUM','Fakultas lain / belum terdaftar','Aktif'
+WHERE NOT EXISTS (SELECT 1 FROM faculties WHERE code='UMUM');
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0004_faculty_options.sql','6a8ab8f54f9af68acb695c632bf2a7309927c45cb171fba875c78e14778ee86e',UTC_TIMESTAMP());
+
+-- 0005_user_faculty.sql
+ALTER TABLE users ADD COLUMN faculty_code VARCHAR(16) NULL,
+ADD FOREIGN KEY (faculty_code) REFERENCES faculties(code);
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0005_user_faculty.sql','d516cc5e432c1897752f7f6597fb8fe953dc59e3c8d064bb0b313b831842d736',UTC_TIMESTAMP());

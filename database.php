@@ -7,6 +7,29 @@ if (PHP_VERSION_ID<80100 || !extension_loaded('pdo_mysql')) {
 require __DIR__.'/local.php';
 require __DIR__.'/db.php';
 try {
+    $command=$argv[1]??'install';
+    if (!in_array($command,['install','update','akun','schema'],true)) {
+        throw new RuntimeException('Gunakan php database.php install, update, akun atau schema.');
+    }
+    if ($command==='schema') {
+        $snapshot=buildSchema();
+        if (file_put_contents(__DIR__.'/schema.sql',$snapshot,LOCK_EX)!==strlen($snapshot)) {
+            throw new RuntimeException('Gagal menulis schema.sql.');
+        }
+        echo "schema.sql lengkap sudah dibuat.\n";
+        exit(0);
+    }
+    if ($command==='update') {
+        chdir(__DIR__);
+        if (trim((string)shell_exec('git branch --show-current'))!=='main') {
+            throw new RuntimeException('Update memerlukan Git dan branch main.');
+        }
+        passthru('git pull --ff-only origin main',$status);
+        if ($status!==0) throw new RuntimeException('Git gagal. Database belum diubah.');
+        $process=proc_open([PHP_BINARY,__FILE__,'install'],[STDIN,STDOUT,STDERR],$pipes);
+        if (!is_resource($process)) throw new RuntimeException('Jalankan php database.php install.');
+        exit(proc_close($process));
+    }
     $socket=getenv('DB_SOCKET');
     $dsn=$socket ? "unix_socket=$socket" : 'host='.(getenv('DB_HOST') ?: '127.0.0.1').';port='.(getenv('DB_PORT') ?: '3306');
     $admin=new PDO("mysql:$dsn;charset=utf8mb4",getenv('DB_ADMIN_USER') ?: 'root',
@@ -15,7 +38,7 @@ try {
     if (!$admin->query("SELECT GET_LOCK('ruang_pulih_setup',10)")->fetchColumn()) {
         throw new RuntimeException('Proses pemasangan lain masih berjalan. Coba lagi.');
     }
-    migrateDatabase($admin,true);
+    migrateDatabase($admin,true,$command==='install');
     if (!$socket && !getenv('DB_HOST') && !getenv('DB_PORT') && !getenv('DB_USER')
         && !getenv('DB_PASSWORD') && !file_exists(__DIR__.'/config.local.php')) {
         createLocalAccount($admin);
@@ -25,6 +48,10 @@ try {
     $db->query('SELECT 1 FROM users LIMIT 0');
     require __DIR__.'/inference.php';
     knowledge();
+    echo "Server ".$db->query('SELECT VERSION()')->fetchColumn()." | PHP ".PHP_VERSION.PHP_EOL;
+    foreach (['categories','symptoms','frequencies','levels','thresholds','guidance','faculties','posts','users','screenings','revisions','schema_migrations'] as $table) {
+        echo $table.' = '.$db->query("SELECT COUNT(*) FROM `$table`")->fetchColumn().PHP_EOL;
+    }
     echo "Aturan siap. 21 gejala, 4 bobot, 3 kelompok dan 15 tingkat dengan saran khusus.\n";
     if (($argv[1]??'')==='akun') {
         echo "Username mahasiswa yang sudah terdaftar: ";

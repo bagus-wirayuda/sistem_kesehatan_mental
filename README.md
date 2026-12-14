@@ -4,22 +4,20 @@
 
 Prototipe edukasi untuk mengaudit aturan dalam makalah RBR kesehatan mental mahasiswa yang merujuk Wahyuni dan Winarso (2022). PHP native 8.1+, PDO MySQL, MySQL 8 dan JavaScript tanpa framework. Gunakan data simulasi. Aplikasi ini belum divalidasi untuk layanan klinis.
 
-## Instalasi dan pembaruan dari CMD Windows
+## Instalasi langsung dengan PHP 8.1 atau lebih baru
 
-Aktifkan MySQL di XAMPP. Apache hanya diperlukan untuk membuka website. Buka CMD dan jalankan perintah berikut di folder proyek yang sudah berisi database.cmd.
+Aktifkan MySQL di XAMPP. Cadangkan database lama sebelum pembaruan. Buka terminal di folder proyek yang berisi database.php. PHP CLI memerlukan ekstensi pdo_mysql.
 
 ```bat
 cd /d C:\xampp\htdocs\sistem_kesehatan_mental
-database.cmd
+C:\xampp\php\php.exe database.php install
 ```
 
-Untuk mengambil versi terbaru dari GitHub sekaligus memasang migrasi berikutnya, jalankan perintah ini di folder yang sama.
+Jika PHP ada di PATH, cukup gunakan `php database.php install`. Perintah ini membuat ruang_pulih jika belum ada, memasang migrasi, memulihkan baris acuan yang hilang berdasarkan kunci tanpa mengganti nilai lama, lalu menampilkan versi PHP, server, dan jumlah baris setiap tabel. Tabel users, screenings, dan revisions baru terisi saat aplikasi digunakan.
 
-```bat
-database.cmd update
-```
+Gunakan `php database.php update` untuk mengambil kode terbaru dari GitHub dan menjalankan instalasi kembali. Perintah ini membutuhkan Git pada branch main dan berhenti jika git pull --ff-only gagal. Untuk versi lama yang belum mendukung update lewat PHP, jalankan `git pull --ff-only origin main` terlebih dahulu. Untuk ZIP, perbarui sumber secara manual dan pertahankan config.local.php.
 
-Mode update membutuhkan Git dan branch main. Jika git pull --ff-only gagal, migrasi tidak dijalankan. Salinan ZIP cukup diperbarui secara manual dengan mempertahankan config.local.php, lalu jalankan database.cmd. Perintah mengembalikan kode keluar 0 jika berhasil dan selain 0 jika gagal.
+Alternatif untuk database **kosong** adalah impor tunggal `mysql -u root -p < schema.sql`. File ini sudah mencakup seluruh struktur, data acuan, dan riwayat migrasi. Jangan impor ulang ke database aktif. Untuk mengatur koneksi aplikasi XAMPP sesudah impor, jalankan `php database.php install`. Perintah database.cmd yang lama tetap tersedia.
 
 Pada XAMPP standar, program memakai root lokal tanpa kata sandi hanya untuk pemasangan dan migrasi. Akun terbatas untuk aplikasi disimpan di config.local.php saat pertama kali diperlukan. Jika PHP tidak ditemukan, gunakan `set "PHP_EXE=D:\xampp\php\php.exe"`. Untuk akun administrator khusus, atur DB_ADMIN_USER dan DB_ADMIN_PASSWORD di lingkungan proses CMD. Jangan simpan rahasia dalam repositori. Untuk server atau port khusus atur juga DB_HOST, DB_PORT, DB_USER, DB_PASSWORD sesuai konfigurasi aplikasi di bawah.
 
@@ -28,7 +26,7 @@ Pada XAMPP standar, program memakai root lokal tanpa kata sandi hanya untuk pema
 - Cadangkan database sebelum pembaruan. Program tidak membuat cadangan otomatis.
 - Hanya basis data kosong yang diisi dari schema.sql. Database lama diperiksa sebelum migrasi. Akun dan riwayat tidak perlu diimpor ulang.
 - Tabel schema_migrations mencatat nama berkas, checksum SHA-256 dan waktu selesai UTC. Pemanggilan berikutnya hanya memproses migrasi baru. Kunci MySQL menghindari dua pemasangan bersamaan.
-- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0006_nama_perubahan.sql` setelah 0005. Gunakan satu pernyataan SQL tanpa DELIMITER. Ikuti AGENTS.md. Perubahan schema.sql saja tidak memperbarui instalasi lama.
+- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0006_nama_perubahan.sql` setelah 0005. Gunakan satu pernyataan SQL tanpa DELIMITER. Jalankan `php database.php schema` untuk menyusun ulang schema.sql dari berkas migrasi lalu `php tests/schema.php` untuk memverifikasi hasilnya. Perintah schema hanya memperbarui file SQL.
 - Jika checksum berbeda, pulihkan file asli dari Git. Jika applied_at kosong, hentikan pembaruan dan periksa hasil SQL karena MySQL dapat menyimpan perubahan struktur meskipun proses terputus. Pulihkan cadangan yang terverifikasi sebelum mengulang bila diperlukan. Jangan mengosongkan riwayat migrasi.
 
 ## Akses langsung melalui XAMPP lokal
@@ -65,7 +63,7 @@ Buka http://127.0.0.1:8000/ di browser. Untuk Apache atau XAMPP, arahkan Documen
 
 ## Akses
 
-Semua pendaftaran menghasilkan akun mahasiswa. Untuk memberikan akses khusus, daftarkan akun pengelola dan pakar secara terpisah. Jalankan `database.cmd akun` dari CMD untuk setiap akun. Ketik username, pilih admin atau pakar, verifikasi identitas lalu ketik YA. Tidak ada kredensial bawaan. Batasi akses ke terminal dan server database. Di Linux gunakan `php database.php akun`.
+Semua pendaftaran menghasilkan akun mahasiswa. Untuk memberikan akses khusus, daftarkan akun pengelola dan pakar secara terpisah. Jalankan `php database.php akun` dari terminal untuk setiap akun. Ketik username, pilih admin atau pakar, verifikasi identitas lalu ketik YA. Tidak ada kredensial bawaan. Batasi akses ke terminal dan server database. Di Linux gunakan `php database.php akun`.
 
 Muat ulang halaman. Admin dapat menetapkan peran pakar lewat Pengguna, menonaktifkan akun lain, mengelola daftar fakultas, artikel dan berita, serta mengunduh rekap mingguan CSV. Tanggal laporan menggunakan UTC. Pakar dapat meninjau pemetaan, mengedit pernyataan, ambang, dan saran. Pemetaan serta bobot dibuat tetap mengikuti makalah. Mahasiswa dapat melihat riwayatnya sendiri. Peran admin dan rincian izin mengikuti desain proyek dan merupakan keputusan implementasi.
 
