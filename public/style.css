@@ -117,3 +117,15 @@
   .art-logo img { width: 82px; height: 82px; }
   .hero-art .glass { min-width: 0; }
 }
+
+.notice{background:var(--wash);padding:16px;border-radius:14px;margin:18px 0;font-size:.95rem}
+.stat small{font-size:1rem;color:var(--muted)}
+.fields select{font:inherit;color:var(--ink);padding:12px;border-radius:12px;border:1px solid var(--line);background:white}
+.fields input[readonly]{background:var(--wash);color:var(--muted)}
+.panel details{margin:16px 0;overflow-wrap:anywhere}
+.panel summary{cursor:pointer;color:var(--deep);font-weight:600}
+.panel .card{min-width:0}
+.panel .card h3{overflow-wrap:anywhere}
+dialog{max-height:90vh;overflow:auto}
+.fields textarea{padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical;width:100%;color:var(--ink)}
+.reading p{white-space:pre-line;overflow-wrap:anywhere}
