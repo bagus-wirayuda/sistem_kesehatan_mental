@@ -12,7 +12,7 @@ const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
 };
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.clipboard}</svg>`;
-const brand = () => `<a href="#/" class="brand"><span class="mark">${icon('heart')}</span>Ruang Pulih</a>`;
+const brand = () => `<a href="#/" class="brand"><img alt="" src="assets/ruang-pulih.svg" width="38" height="38">Ruang Pulih</a>`;
 const link = (href, label, style = 'primary') => `<a class="button ${style}" href="#${href}">${label}</a>`;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicNav = [['/','Beranda'],['/informasi','Informasi'],['/pengetahuan','Pengetahuan'],['/berita','Berita']];
@@ -20,7 +20,7 @@ const roles = { mahasiswa:'Mahasiswa', admin:'Admin', pakar:'Pakar' };
 const menus = {
   mahasiswa: [['dashboard','Dashboard','grid'],['skrining','Skrining mandiri','clipboard'],['riwayat','Riwayat skrining','clipboard'],['bantuan','Dukungan kampus','chat'],['pengaturan','Pengaturan','shield']],
   admin: [['dashboard','Dashboard','grid'],['laporan','Laporan','clipboard'],['data-master','Data master','book'],['pengguna','Pengguna','chat'],['konten','Artikel dan berita','book'],['riwayat','Riwayat aktivitas','clipboard'],['pengaturan','Pengaturan','shield']],
-  pakar: [['dashboard','Dashboard','grid'],['basis','Basis pengetahuan','book'],['gejala','Gejala','clipboard'],['bobot','Bobot','clipboard'],['diagnosis','Diagnosis','heart'],['solusi','Solusi','chat'],['riwayat','Riwayat revisi','clipboard'],['pengaturan','Pengaturan','shield']]
+  pakar: [['dashboard','Dashboard','grid'],['basis','Basis pengetahuan','book'],['gejala','Gejala','clipboard'],['bobot','Bobot','clipboard'],['diagnosis','Diagnosis','heart'],['solusi','Saran khusus','chat'],['umum','Saran umum','book'],['riwayat','Riwayat revisi','clipboard'],['pengaturan','Pengaturan','shield']]
 };
 const tables = {
   konten:{columns:['Slug','Judul','Ringkasan','Isi','Rubrik']},
@@ -30,7 +30,8 @@ const tables = {
   gejala:{columns:['Kode','Pernyataan','Kelompok']},
   bobot:{columns:['Bobot','Frekuensi'],readonly:true},
   diagnosis:{columns:['Kode','Normal','Ringan','Sedang','Berat','Sangat Berat']},
-  solusi:{columns:['Kode','Saran edukatif','Tingkat']}
+  solusi:{columns:['Kode','Saran edukatif','Kelompok','Tingkat']},
+  umum:{columns:['Kode','Saran edukatif','Tingkat']}
 };
 let state = {step:0,answers:[],result:null,names:{},history:[],logs:[],tables:{}};
 let questions=[], options=[], activeRole;
@@ -62,13 +63,40 @@ const titles = {dashboard:'Dashboard', skrining:'Skrining mandiri', laporan:'Lap
 const tile = (symbol,title,desc,href,action='Selengkapnya') => `<article class="card"><span class="tileIcon">${icon(symbol)}</span><h3>${title}</h3><p>${desc}</p>${href ? `<a href="#${href}">${action} ${icon('arrow')}</a>` : ''}</article>`;
 const header = route => `<header class="top"><div class="wrap">${brand()}<nav class="nav" aria-label="Navigasi utama">${publicNav.map(([path,label]) => `<a href="#${path}" ${route === path ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><div class="actions">${activeRole ? link('/'+activeRole+'/dashboard','Dashboard') : link('/masuk','Masuk','plain')+link('/daftar','Daftar')}</div></div></header>`;
 const footer = () => `<footer><div class="wrap"><p>Ruang Pulih · Kesehatan mental mahasiswa</p><p><a href="#/bantuan">Dukungan kampus</a> · <a href="#/informasi">Tentang skrining</a></p></div></footer>`;
+const moods=[
+  ['Sedih','#b8cfeb','M15 32Q24 22 33 32','Coba kirim pesan singkat kepada seseorang yang membuatmu nyaman. Kamu boleh meminta ditemani tanpa menjelaskan semuanya.'],
+  ['Cemas','#d2c6ed','M15 31Q19 26 23 30T33 29','Rasakan kaki menapak di lantai. Lihat sekeliling dan sebutkan tiga benda yang bisa kamu lihat.'],
+  ['Biasa saja','#efdcad','M17 30H31','Ambil jeda sebentar. Perhatikan apakah kamu perlu minum, makan, atau beristirahat.'],
+  ['Tenang','#b8d9be','M15 27Q24 37 33 27','Apa yang membantumu merasa tenang? Sisihkan sedikit waktu untuk mengulanginya besok.'],
+  ['Senang','#ffc47d','M14 27H34Q24 44 14 27Z','Ingat satu hal kecil yang membuatmu senang hari ini. Kamu bisa membagikannya kepada teman.']
+];
+function face(i) {
+  const [label,color,mouth]=moods[i];
+  return `<button data-action="mood" data-index="${i}" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="${color}"/>
+    <g fill="none" stroke="#243d34" stroke-width="2.4" stroke-linecap="round">
+    <path d="${i>2?'M12 20q4 -6 8 0M28 20q4 -6 8 0':'M16 18v3M32 18v3'}"/>
+    <path d="${mouth}" fill="${i===4?'#243d34':'none'}"/></g></svg>${label}</button>`;
+}
 function home() {
-  return `<main id="main"><section class="hero"><div class="wrap"><div><div class="eyebrow">Kesehatan mental mahasiswa</div><h1>Kenali apa yang<br>kamu <span>rasakan.</span></h1><p>Luangkan waktu untuk memahami kondisi mentalmu, mengenali tanda awal, dan menemukan langkah yang bisa kamu ambil.</p><div class="actions">${link('/mahasiswa/skrining',`Mulai skrining ${icon('arrow')}`)}${link('/informasi','Cara kerja','secondary')}</div><div class="note">${icon('shield')} Jawaban dan hasil skrining disimpan di riwayat akun pribadimu</div></div><div class="photo"><img src="assets/mahasiswa.webp" alt="Mahasiswa menulis di perpustakaan kampus" width="600" height="435"><div class="glass"><span class="tileIcon">${icon('heart')}</span><div><strong>Skrining mandiri</strong><small>21 pertanyaan · 3 kelompok</small></div></div></div></div></section>
-  <section class="section"><div class="wrap"><h2>Pilih langkah pertamamu</h2><p class="intro">Mulai dari hal yang paling kamu butuhkan hari ini.</p><div class="grid">
-  ${tile('clipboard','Cek kondisimu','Jawab pertanyaan singkat seputar pengalamanmu dalam dua minggu terakhir.','/mahasiswa/skrining','Mulai skrining')}
-  ${tile('book','Pahami gejalanya','Baca tentang stres akademik, kebiasaan tidur, dan cara mencari bantuan.','/pengetahuan','Baca panduan')}
-  ${tile('chat','Temukan dukungan','Cari tahu cara menghubungi layanan konseling di kampusmu.','/bantuan','Lihat dukungan')}
-  </div></div></section><section class="section band"><div class="wrap"><div class="between"><div><h2>Kabar kampus</h2><p>Informasi kegiatan untuk mendukung kesejahteraan mahasiswa.</p></div>${link('/berita','Lihat berita','secondary')}</div></div></section></main>`;
+  const articles=(state.posts||[]).filter(r=>r[4]==='pengetahuan').slice(0,3);
+  return `<main id="main"><section class="landscape">
+    <div class="wrap">
+      <div class="kicker">Kesehatan mental mahasiswa</div>
+      <h1>Ruang untuk<br><em>mendengar diri.</em></h1>
+      <p>Kenali tanda stres, depresi, dan kecemasan lewat 21 pertanyaan singkat. Jawab pelan-pelan, sesuai yang kamu rasakan.</p>
+      <div class="actions">${link('/mahasiswa/skrining',`Mulai skrining ${icon('arrow')}`)}${link('/informasi','Cara kerja','secondary')}</div>
+      <small>${icon('shield')} Hasil pribadi · Bukan diagnosis medis</small>
+    </div>
+  </section>
+  <section class="pulse wrap"><div><h2>Bagaimana perasaanmu hari ini?</h2><p>Pilih yang paling dekat. Pilihanmu tidak disimpan.</p></div>
+    <div class="moods" role="group" aria-label="Suasana hati">${moods.map((_,i)=>face(i)).join('')}</div>
+    <div id="reflection" role="status"></div>
+  </section>
+  ${articles.length?`<section class="library wrap"><div class="between"><h2>Bacaan untukmu</h2><a class="textlink" href="#/pengetahuan">Lihat semua ${icon('arrow')}</a></div>
+    <div class="reading-list">${articles.map(([slug,title,intro],i)=>`<a href="#/pengetahuan/${encodeURIComponent(slug)}"><span>0${i+1}</span><strong>${escape(title)}</strong><p>${escape(intro)}</p>${icon('arrow')}</a>`).join('')}</div></section>`:''}
+  <section class="support"><div class="wrap between"><div><h2>Butuh teman bicara?</h2><p>Cari tahu cara menghubungi konselor di kampusmu.</p></div>${link('/bantuan','Dukungan kampus','secondary')}</div></section>
+  </main>`;
 }
 function help() {
   return `<section class="panel reading"><h2>Layanan konseling kampus</h2><p>Hubungi bagian kemahasiswaan untuk meminta informasi tentang jadwal konseling, cara membuat janji, dan kerahasiaan layanan.</p><h2>Saat butuh bantuan segera</h2><p>Jika kamu merasa keselamatanmu terancam, hubungi orang yang kamu percaya dan cari bantuan langsung ke IGD terdekat atau layanan darurat setempat.</p></section>`;
@@ -109,7 +137,7 @@ function publicPage(route) {
 }
 function authPage(register) {
   const form = register
-    ? `<label>Nama lengkap<input name="name" autocomplete="name" maxlength="60" required></label><label>Username<input name="username" autocomplete="username" maxlength="60" required></label><label>Kata sandi<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>`
+    ? `<label>Nama lengkap<input name="name" autocomplete="name" maxlength="60" required></label><label>Fakultas (opsional)<select name="faculty"><option value="">Tidak dipilih</option>${state.faculties.map(([code,label])=>`<option value="${escape(code)}">${escape(label)}</option>`).join('')}</select></label><label>Username<input name="username" autocomplete="username" maxlength="60" required></label><label>Kata sandi<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>`
     : `<label>Username<input name="username" autocomplete="username" required></label><label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>`;
   return `<main id="main" class="page"><div class="wrap"><div class="auth">
     <h1>${register ? 'Daftar sebagai mahasiswa' : 'Masuk ke Ruang Pulih'}</h1>
@@ -136,10 +164,10 @@ const activityChart = () => {
 };
 function report(item) {
   const {kb,results,answers}=item;
-  return `<p>Simulasi edukatif berdasarkan tabel makalah. Hasil ini belum divalidasi secara klinis dan tidak menetapkan diagnosis.</p>
+  return `<p>Hasil ini membantu kamu memahami pola keluhan. Aturan ini belum divalidasi secara klinis. Diagnosis memerlukan asesmen profesional.</p>
     <div class="grid">${results.map(r=>`<article class="card"><span class="badge">${escape(r.group)} · ${escape(r.level)}</span>
-    <h3>${escape(r.name)}</h3><div class="stat">${r.score} <small>/ 42</small></div><p>${escape(r.advice)}</p>
-    <details><summary>Perhitungan</summary><p>2 × (${Object.values(r.weights).join(' + ')}) = ${r.score}</p>
+    <h3>${escape(r.name)}</h3><div class="stat">${r.score} <small>/ 42</small></div><progress value="${r.score}" max="42" aria-label="Skor ${escape(r.name)}"></progress><p>${escape(r.tip||r.advice)}</p>${r.tip?`<p class="general">${escape(r.advice)}</p>`:''}
+    <details><summary>Perhitungan</summary><p>2 × (${Object.values(r.weights).join(' + ')}) = ${r.score}</p>${r.minimum!==undefined?`<p>Rentang ${escape(r.level)} · ${r.minimum}–${r.maximum}</p>`:''}
     <p>Gejala dengan bobot positif<br>${escape(r.matched.join(', ')||'Tidak ada')}</p></details></article>`).join('')}</div>
     <p class="notice">Jika kamu merasa tidak aman atau terpikir untuk menyakiti diri, segera hubungi orang tepercaya dan cari bantuan di IGD terdekat atau layanan darurat setempat.</p>
     <details><summary>Lihat 21 jawaban</summary>${table(['Gejala','Kelompok','Jawaban'],kb.questions.map(([code,q,g],i)=>[code+' · '+q,g,kb.options[answers[i]][1]]))}</details>`;
@@ -147,12 +175,15 @@ function report(item) {
 const history = () => `<section class="panel"><h2>Riwayat pribadi</h2>${state.history.map(item=>`<details><summary>${escape(item.date)} UTC · ${item.results.map(r=>escape(r.name)+' '+r.score).join(' · ')}</summary>${report(item)}</details>`).join('') || '<p>Belum ada skrining.</p>'}</section>`;
 function dashboard(role) {
   if (role === 'mahasiswa') {
-    return `<section class="panel welcome"><h2>Selamat datang, ${escape(state.names.mahasiswa || 'Mahasiswa')}</h2><p>Luangkan waktu sejenak untuk memeriksa bagaimana perasaanmu.</p>${link('/mahasiswa/skrining',`Mulai skrining ${icon('arrow')}`)}</section><div class="grid">${tile('clipboard','Riwayat skrining','Lihat ringkasan skrining yang kamu selesaikan.','/mahasiswa/riwayat')}${tile('book','Pusat pengetahuan','Baca panduan tentang pengalaman yang umum di masa kuliah.','/pengetahuan')}${tile('chat','Dukungan kampus','Cari tahu cara menjadwalkan konseling.','/mahasiswa/bantuan')}</div>`;
+    const recent=state.history[0];
+    const latest=recent?`<section class="panel latest"><div class="between"><h2>Hasil terakhir</h2><a href="#/mahasiswa/riwayat">${escape(recent.date)} UTC ${icon('arrow')}</a></div>
+      <div class="grid">${recent.results.map(r=>`<div><strong>${escape(r.name)}</strong><progress value="${r.score}" max="42"></progress>${r.score} / 42 · ${escape(r.level)}</div>`).join('')}</div></section>`:'';
+    return `<section class="panel welcome" ><h2>Selamat datang, ${escape(state.names.mahasiswa || 'Mahasiswa')}</h2><p>Luangkan waktu sejenak untuk memeriksa bagaimana perasaanmu.</p>${link('/mahasiswa/skrining',`Mulai skrining ${icon('arrow')}`)}</section>${latest}<div class="grid">${tile('clipboard','Riwayat skrining','Lihat ringkasan skrining yang kamu selesaikan.','/mahasiswa/riwayat')}${tile('book','Pusat pengetahuan','Baca panduan tentang pengalaman yang umum di masa kuliah.','/pengetahuan')}${tile('chat','Dukungan kampus','Cari tahu cara menjadwalkan konseling.','/mahasiswa/bantuan')}</div>`;
   }
   if (role === 'admin') {
     return `${stats([['Skrining selesai',state.daily.reduce((n,r)=>n+r[1],0),'Dalam 7 hari'],['Mahasiswa',rowsFor('pengguna').filter(r=>r[2]==='mahasiswa' && r[3]==='Aktif').length,'Akun aktif'],['Pakar',rowsFor('pengguna').filter(r=>r[2]==='pakar' && r[3]==='Aktif').length,'Akun aktif']])}${activityChart()}`;
   }
-  return `${stats([['Aturan',rowsFor('basis').length,'Basis pengetahuan'],['Gejala',rowsFor('gejala').length,'Entri pada katalog'],['Rekomendasi',rowsFor('solusi').length,'Entri pada katalog']])}<section class="panel"><h2>Basis pengetahuan</h2><p>Kelola aturan, gejala, bobot, kategori diagnosis, dan rekomendasi.</p><a class="textlink" href="#/pakar/basis">Buka basis pengetahuan ${icon('arrow')}</a></section>`;
+  return `${stats([['Aturan',rowsFor('basis').length+rowsFor('diagnosis').length*5,'3 kelompok dan 15 tingkatan'],['Gejala',rowsFor('gejala').length,'Entri pada katalog'],['Rekomendasi',rowsFor('solusi').length,'Entri pada katalog']])}<section class="panel"><h2>Basis pengetahuan</h2><p>Kelola aturan, gejala, bobot, kategori diagnosis, dan rekomendasi.</p><a class="textlink" href="#/pakar/basis">Buka basis pengetahuan ${icon('arrow')}</a></section>`;
 }
 function screening() {
   if (state.result) {
@@ -165,7 +196,17 @@ function rowsFor(page) { return state.tables[page] || []; }
 function manage(page) {
   const {columns} = tables[page];
   const rows = rowsFor(page);
-  const notes = {basis:'P1 = Stres · P2 = Depresi · P3 = Gangguan kecemasan. Setiap gejala dengan bobot positif mengaktifkan kelompoknya. Skor = 2 × jumlah bobot per kelompok.',diagnosis:'P1 = Stres · P2 = Depresi · P3 = Gangguan kecemasan. Setiap angka adalah skor minimum inklusif. Perubahan berlaku untuk skrining baru.',solusi:'Saran per tingkat berlaku untuk ketiga kelompok dan perlu ditinjau pakar.',pengguna:'Pengguna mendaftar sebagai mahasiswa. Periksa identitas sebelum memberikan akses khusus.'};
+  const notes = {basis:'P1 = Stres · P2 = Depresi · P3 = Gangguan kecemasan. Setiap gejala dengan bobot positif mengaktifkan kelompoknya. Skor = 2 × jumlah bobot per kelompok.',diagnosis:'P1 = Stres · P2 = Depresi · P3 = Gangguan kecemasan. Setiap angka adalah skor minimum inklusif. Perubahan berlaku untuk skrining baru.',solusi:'Saran untuk setiap kombinasi kelompok dan tingkat. Tinjau sebelum digunakan.',umum:'Saran per tingkat berlaku untuk ketiga kelompok.',pengguna:'Pengguna mendaftar sebagai mahasiswa. Periksa identitas sebelum memberikan akses khusus.'};
+  if(page==='basis') {
+    const levels=tables.diagnosis.columns.slice(1);
+    const rules=rowsFor('diagnosis').flatMap(([code,...limits])=>limits.map((min,i)=>[
+      code, min+'–'+(i===4?42:limits[i+1]-1),levels[i],code+'-'+(i+1)
+    ]));
+    return `<section class="panel"><h2>1. Kelompok gejala</h2><p>${notes.basis}</p>
+      ${table(columns,rows)}</section><section class="panel"><h2>2. Tingkat dan saran</h2>
+      <p>Skor nol tetap ditampilkan. Kode saran merujuk ke menu Saran khusus.</p>
+      ${table(['Kelompok','Skor','Tingkat','Kode saran'],rules)}</section>`;
+  }
   if(tables[page].readonly) return `<section class="panel"><p>${notes[page]||'Bobot jawaban sesuai makalah.'}</p>${table(columns,rows)}</section>`;
   return `<section class="panel"><div class="between"><h2>Daftar entri</h2>${['data-master','konten'].includes(page)?'<button class="button primary" data-action="new">Tambah entri</button>':''}</div><p>${notes[page]||""}</p><div class="fields"><label>Cari entri<input id="search" type="search" placeholder="Cari berdasarkan isi tabel"></label></div><div id="records">${records(columns, rows)}</div></section><dialog id="editor"></dialog>`;
 }
@@ -184,7 +225,7 @@ function workspace(role, page) {
     if (page === 'riwayat') body = role === 'mahasiswa' ? history() : `<section class="panel"><h2>Perubahan saya</h2>${table(['Waktu','Aktivitas','Kode'],state.logs)}</section>`;
     if (page === 'laporan') body = `${activityChart()}<section class="panel"><div class="between"><h2>Ringkasan mingguan</h2><button class="button secondary" data-action="download">Unduh CSV</button></div>${table(['Periode','Skrining selesai'],state.weekly)}</section>`;
     if (Object.hasOwn(tables,page)) body = manage(page);
-    if (page === 'profil') body = `<section class="panel screen profile-card"><span class="tileIcon">${icon('user')}</span><div><h2>${escape(state.names[role] || roles[role])}</h2><p>${roles[role]}</p></div>${link(`/${role}/pengaturan`,'Edit profil','secondary')}</section>`;
+    if (page === 'profil') body = `<section class="panel screen profile-card"><span class="tileIcon">${icon('user')}</span><div><h2>${escape(state.names[role] || roles[role])}</h2><p>${roles[role]}${state.user.faculty?' · '+escape(state.user.faculty):''}</p></div>${link(`/${role}/pengaturan`,'Edit profil','secondary')}</section>`;
     if (page === 'pengaturan') body = `<form id="settings" class="panel screen"><h2>Nama tampilan</h2><div class="fields"><label>Nama lengkap<input name="name" autocomplete="name" value="${escape(state.names[role] || roles[role])}" maxlength="60" required></label></div><button class="button primary" type="submit">Simpan perubahan</button><p id="status" class="status" role="status"></p></form>`;
   }
   const description = page === 'skrining' ? 'Refleksi singkat tentang kondisi mentalmu.' : '';
@@ -310,6 +351,11 @@ app.addEventListener('click', async event => {
   if (!button) return;
   const {page} = getRoute();
   const {action,index} = button.dataset;
+  if(action==='mood') {
+    const selected=button.getAttribute('aria-pressed')==='false';
+    document.querySelectorAll('.moods button').forEach(el=>el.setAttribute('aria-pressed',String(el===button && selected)));
+    document.querySelector('#reflection').textContent=selected ? moods[index][3] : '';
+  }
   if(action==='retry') location.reload();
   if(action==='install') {
     button.disabled=true;
@@ -347,7 +393,7 @@ app.addEventListener('click', async event => {
       const val=escape(row[i]??'');
       const choices=label==='Rubrik'?['berita','pengetahuan']:label==='Status'?['Aktif','Nonaktif']:label==='Peran'?Object.keys(roles):null;
       const locked=(i===0 && selected>=0) || ['Kelompok','Tingkat','Username','Normal'].includes(label);
-      const input=label==='Isi' ? `<textarea name="field${i}" maxlength="5000" rows="6" required>${val}</textarea>` : choices ? `<select name="field${i}">${choices.map(v=>`<option ${v===val?'selected':''}>${v}</option>`).join('')}</select>` :
+      const input=['Isi','Saran edukatif','Pernyataan'].includes(label) ? `<textarea name="field${i}" maxlength="${label==='Isi'?5000:label==='Pernyataan'?250:500}" rows="6" required>${val}</textarea>` : choices ? `<select name="field${i}">${choices.map(v=>`<option ${v===val?'selected':''}>${v}</option>`).join('')}</select>` :
         `<input name="field${i}" value="${val}" maxlength="${label==='Ringkasan'?220:page==='solusi'?500:page==='gejala'?250:120}" required ${locked?'readonly':''}>`;
       return `<label>${label}${input}</label>`;
     }).join('')}</div><div class="actions"><button class="button primary" type="submit">Simpan</button><button class="button secondary" type="button" data-action="cancel">Batal</button></div><p class="status" role="status"></p></form>`;

@@ -19,11 +19,12 @@ function field($value,$limit=60): string {
     return trim($value);
 }
 function user() {
-    return queryDb('SELECT id,name,role FROM users WHERE id=? AND active=1',[$_SESSION['uid']??0])->fetch(PDO::FETCH_ASSOC);
+    return queryDb('SELECT id,name,role,(SELECT label FROM faculties WHERE code=users.faculty_code) AS faculty FROM users WHERE id=? AND active=1',[$_SESSION['uid']??0])->fetch(PDO::FETCH_ASSOC);
 }
 function dashboard($user): array {
     $data=['user'=>$user,'token'=>$_SESSION['token']];
     $data['posts']=rows('SELECT slug,title,intro,body,section FROM posts ORDER BY slug');
+    $data['faculties']=rows("SELECT code,label FROM faculties WHERE status='Aktif' ORDER BY label");
     if (!$user) return $data;
     $role=$user['role'];
     if ($role==='mahasiswa') {
@@ -54,7 +55,8 @@ function dashboard($user): array {
             'gejala'=>rows('SELECT code,statement,category FROM symptoms ORDER BY code'),
             'bobot'=>rows('SELECT weight,label FROM frequencies ORDER BY weight'),
             'diagnosis'=>rows('SELECT c.code,c.label,l.label,minimum FROM thresholds t JOIN categories c ON c.code=t.category JOIN levels l ON l.id=t.tier ORDER BY category,tier'),
-            'solusi'=>rows('SELECT id,advice,label FROM levels ORDER BY id')
+            'solusi'=>rows("SELECT CONCAT(g.category,'-',g.tier),g.tip,c.label,l.label FROM guidance g JOIN categories c ON c.code=g.category JOIN levels l ON l.id=g.tier ORDER BY g.category,g.tier"),
+            'umum'=>rows('SELECT id,advice,label FROM levels ORDER BY id')
         ];
     }
     return $data;
@@ -86,6 +88,9 @@ function edit($user,$input) {
         check(rows('SELECT code FROM symptoms WHERE code=?',[$code]));
         queryDb('UPDATE symptoms SET statement=? WHERE code=?',[field($value,250),$code]);
     } elseif ($user['role']==='pakar' && $area==='solusi') {
+        check(preg_match('/^(P[123])-([1-5])$/D',$code,$rule));
+        queryDb('UPDATE guidance SET tip=? WHERE category=? AND tier=?',[$value,$rule[1],$rule[2]]);
+    } elseif ($user['role']==='pakar' && $area==='umum') {
         check(preg_match('/^[1-5]$/D',$code));
         queryDb('UPDATE levels SET advice=? WHERE id=?',[$value,$code]);
     } elseif ($user['role']==='pakar' && $area==='diagnosis') {
@@ -132,7 +137,9 @@ try {
         $password=$input['password']??null;
         check(is_string($password) && strlen($password)>=8 && strlen($password)<=72 && !str_contains($password,"\0"),'Gunakan kata sandi 8–72 byte.');
         if ($action==='register') {
-            queryDb('INSERT INTO users(username,name,password_hash) VALUES(?,?,?)',[$username,field($input['name']??null),password_hash($password,PASSWORD_DEFAULT)]);
+            $faculty=$input['faculty']??'';
+            if ($faculty!=='') check(is_string($faculty) && rows("SELECT code FROM faculties WHERE code=? AND status='Aktif'",[$faculty]),'Fakultas tidak tersedia.');
+            queryDb('INSERT INTO users(faculty_code,username,name,password_hash) VALUES(?,?,?,?)',[$faculty===''?null:$faculty,$username,field($input['name']??null),password_hash($password,PASSWORD_DEFAULT)]);
             $id=$db->lastInsertId();
         } else {
             $account=queryDb('SELECT id,password_hash FROM users WHERE username=? AND active=1',[$username])->fetch();

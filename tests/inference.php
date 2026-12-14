@@ -25,6 +25,7 @@ foreach (['P1'=>[9,13,20,27],'P2'=>[7,9,14,19],'P3'=>[14,18,25,33]] as $group=>$
         }
         $result=array_column(infer($kb,$answers),null,'group')[$group];
         $index=count(array_filter($limits,fn($limit)=>2*$sum>$limit));
+        verify($result['tip']!=='' && $result['minimum']<=2*$sum && $result['maximum']>=2*$sum,'Saran dan interval');
         verify($result['score']===2*$sum && $result['level']===['Normal','Ringan','Sedang','Berat','Sangat Berat'][$index],"$group $sum");
     }
 }

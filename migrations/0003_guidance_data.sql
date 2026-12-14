@@ -1,0 +1,16 @@
+INSERT INTO guidance (category,tier,tip) VALUES
+('P1',1,'Sisakan waktu istirahat di antara kegiatan kuliah, termasuk saat jadwal terasa ringan.'),
+('P1',2,'Pilih satu tugas yang paling mendesak. Pecah menjadi langkah kecil dan ambil jeda setelah menyelesaikan satu langkah.'),
+('P1',3,'Catat tekanan yang paling mengganggu tidur atau belajar. Bahas pilihan penyesuaian beban kuliah dengan dosen wali.'),
+('P1',4,'Minta bantuan orang tepercaya untuk mengatur tenggat dan menghubungi layanan konseling hari ini.'),
+('P1',5,'Tunda dulu kegiatan yang bisa ditunda. Mintalah pendamping untuk menghubungi layanan kesehatan hari ini.'),
+('P2',1,'Luangkan waktu untuk kegiatan yang kamu sukai dan jaga hubungan dengan orang terdekat.'),
+('P2',2,'Coba satu kegiatan ringan yang biasanya menyenangkan, seperti berjalan sebentar bersama teman.'),
+('P2',3,'Bila sulit memulai aktivitas, pilih satu kebutuhan dasar dahulu, seperti makan atau mandi. Ceritakan perubahan minat dan energi saat konseling.'),
+('P2',4,'Beri tahu seseorang yang kamu percaya tentang perubahan suasana hati dan minta bantuan untuk membuat janji hari ini.'),
+('P2',5,'Mintalah seseorang menemanimu untuk mendapatkan penilaian langsung hari ini. Jika kamu merasa tidak aman, segera menuju IGD.'),
+('P3',1,'Perhatikan situasi yang membuatmu tegang dan kegiatan yang membantumu kembali tenang.'),
+('P3',2,'Saat khawatir, rasakan telapak kaki di lantai dan sebutkan tiga benda yang terlihat di sekitarmu.'),
+('P3',3,'Catat kapan rasa panik muncul dan apa yang kamu hindari karenanya. Bawa catatan itu saat konseling.'),
+('P3',4,'Cari tempat yang aman dan minta seseorang menemani saat kamu menghubungi tenaga kesehatan. Keluhan fisik juga perlu diperiksa.'),
+('P3',5,'Jika saat ini ada sesak berat, nyeri dada, atau hampir pingsan, segera cari pertolongan darurat. Jangan menganggap penyebabnya pasti kecemasan.');

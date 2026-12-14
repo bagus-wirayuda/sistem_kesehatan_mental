@@ -1,6 +1,11 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
+set "RP_TASK="
+if /i "%~1"=="akun" (
+    set "RP_TASK=akun"
+    goto run
+)
 if /i "%~1"=="update" goto update
 if not "%~1"=="" goto usage
 :run
@@ -12,7 +17,7 @@ if exist "%PHP_EXE%" goto execute
 where php.exe >nul 2>&1 || goto missing
 set "PHP_EXE=php.exe"
 :execute
-"%PHP_EXE%" "%~dp0database.php"
+"%PHP_EXE%" "%~dp0database.php" %RP_TASK%
 set "rc=%errorlevel%"
 popd
 exit /b %rc%
@@ -45,7 +50,7 @@ goto failed
 echo Gunakan git clone untuk mode update. Untuk salinan ZIP jalankan database.cmd saja.
 goto failed
 :usage
-echo Gunakan database.cmd atau database.cmd update
+echo Gunakan database.cmd atau database.cmd update atau database.cmd akun
 :failed
 popd
 exit /b 1

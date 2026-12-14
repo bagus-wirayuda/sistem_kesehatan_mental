@@ -1,5 +1,7 @@
 # Ruang Pulih
 
+![Beranda Ruang Pulih](docs/beranda.webp)
+
 Prototipe edukasi untuk mengaudit aturan dalam makalah RBR kesehatan mental mahasiswa yang merujuk Wahyuni dan Winarso (2022). PHP native 8.1+, PDO MySQL, MySQL 8 dan JavaScript tanpa framework. Gunakan data simulasi. Aplikasi ini belum divalidasi untuk layanan klinis.
 
 ## Instalasi dan pembaruan dari CMD Windows
@@ -26,7 +28,7 @@ Pada XAMPP standar, program memakai root lokal tanpa kata sandi hanya untuk pema
 - Cadangkan database sebelum pembaruan. Program tidak membuat cadangan otomatis.
 - Hanya basis data kosong yang diisi dari schema.sql. Database lama diperiksa sebelum migrasi. Akun dan riwayat tidak perlu diimpor ulang.
 - Tabel schema_migrations mencatat nama berkas, checksum SHA-256 dan waktu selesai UTC. Pemanggilan berikutnya hanya memproses migrasi baru. Kunci MySQL menghindari dua pemasangan bersamaan.
-- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0002_nama_perubahan.sql` setelah 0001. Gunakan satu pernyataan SQL tanpa DELIMITER. Ikuti AGENTS.md. Perubahan schema.sql saja tidak memperbarui instalasi lama.
+- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0006_nama_perubahan.sql` setelah 0005. Gunakan satu pernyataan SQL tanpa DELIMITER. Ikuti AGENTS.md. Perubahan schema.sql saja tidak memperbarui instalasi lama.
 - Jika checksum berbeda, pulihkan file asli dari Git. Jika applied_at kosong, hentikan pembaruan dan periksa hasil SQL karena MySQL dapat menyimpan perubahan struktur meskipun proses terputus. Pulihkan cadangan yang terverifikasi sebelum mengulang bila diperlukan. Jangan mengosongkan riwayat migrasi.
 
 ## Akses langsung melalui XAMPP lokal
@@ -63,13 +65,15 @@ Buka http://127.0.0.1:8000/ di browser. Untuk Apache atau XAMPP, arahkan Documen
 
 ## Akses
 
-Semua pendaftaran menghasilkan akun mahasiswa. Untuk inisialisasi, daftarkan akun yang dikuasai pengelola, pastikan identitasnya, lalu jalankan SQL berikut dengan mengganti username sesuai akun tersebut.
-
-```sql
-UPDATE ruang_pulih.users SET role='admin' WHERE username='username_pengelola';
-```
+Semua pendaftaran menghasilkan akun mahasiswa. Untuk memberikan akses khusus, daftarkan akun pengelola dan pakar secara terpisah. Jalankan `database.cmd akun` dari CMD untuk setiap akun. Ketik username, pilih admin atau pakar, verifikasi identitas lalu ketik YA. Tidak ada kredensial bawaan. Batasi akses ke terminal dan server database. Di Linux gunakan `php database.php akun`.
 
 Muat ulang halaman. Admin dapat menetapkan peran pakar lewat Pengguna, menonaktifkan akun lain, mengelola daftar fakultas, artikel dan berita, serta mengunduh rekap mingguan CSV. Tanggal laporan menggunakan UTC. Pakar dapat meninjau pemetaan, mengedit pernyataan, ambang, dan saran. Pemetaan serta bobot dibuat tetap mengikuti makalah. Mahasiswa dapat melihat riwayatnya sendiri. Peran admin dan rincian izin mengikuti desain proyek dan merupakan keputusan implementasi.
+
+## Data dan aturan versi 5
+
+Instalasi baru dan pembaruan memakai migrasi yang sama. Isi awal mencakup 21 gejala, 4 bobot frekuensi, 3 kelompok, 15 interval, 5 saran umum, dan 15 saran khusus. Menu Basis pengetahuan memperlihatkan hubungan gejala, interval dan kode saran. Saran dan isi artikel bersifat edukatif. Pakar harus meninjau redaksi dan ambang sebelum penerapan di kampus.
+
+Pilihan suasana hati di beranda ditangani di browser, tidak disimpan dan tidak memengaruhi perhitungan. Riwayat lama menampilkan saran yang tersedia saat skrining tersebut dilakukan. Admin dapat memasukkan daftar fakultas kampus yang benar di Data master. Pilihan fakultas saat registrasi bersifat opsional. Akun dan hasil skrining tidak diisi dengan data fiktif.
 
 ## Cara memeriksa inferensi
 

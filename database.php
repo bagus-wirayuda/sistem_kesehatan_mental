@@ -21,7 +21,29 @@ try {
         createLocalAccount($admin);
         echo "Akun aplikasi lokal dibuat. Simpan config.local.php secara pribadi.\n";
     }
-    connect()->query('SELECT 1 FROM users LIMIT 0');
+    $db=connect();
+    $db->query('SELECT 1 FROM users LIMIT 0');
+    require __DIR__.'/inference.php';
+    knowledge();
+    echo "Aturan siap. 21 gejala, 4 bobot, 3 kelompok dan 15 tingkat dengan saran khusus.\n";
+    if (($argv[1]??'')==='akun') {
+        echo "Username mahasiswa yang sudah terdaftar: ";
+        $username=trim((string)fgets(STDIN));
+        $account=queryDb("SELECT id,username,name FROM users WHERE username=? AND active=1 AND role='mahasiswa'",[$username])->fetch(PDO::FETCH_ASSOC);
+        if (!$account) throw new RuntimeException('Akun mahasiswa aktif tidak ditemukan.');
+        echo "Peran tujuan (admin/pakar): ";
+        $role=trim((string)fgets(STDIN));
+        if (!in_array($role,['admin','pakar'],true)) throw new RuntimeException('Peran tidak valid.');
+        $display=json_encode([$account['username'],$account['name']],JSON_UNESCAPED_UNICODE);
+        echo "Pastikan identitas $display. Ketik YA untuk memberi akses $role: ";
+        if (trim((string)fgets(STDIN))!=='YA') throw new RuntimeException('Perubahan dibatalkan.');
+        $admin->beginTransaction();
+        $change=$admin->prepare("UPDATE users SET role=? WHERE id=? AND active=1 AND role='mahasiswa'");
+        $change->execute([$role,$account['id']]);
+        if (!$change->rowCount()) throw new RuntimeException('Akun sudah berubah.');
+        $admin->commit();
+        echo "Akses $role aktif. Silakan masuk ulang.\n";
+    }
     echo "Database ruang_pulih siap. Koneksi aplikasi berhasil.\n";
 } catch (Throwable $e) {
     $message=$e->getMessage();

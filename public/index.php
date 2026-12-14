@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f3f8ff">
+<meta name="theme-color" content="#faf8ef">
 <title>Ruang Pulih — Kesehatan Mental Mahasiswa</title>
 <link rel="icon" href="assets/ruang-pulih.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__.'/style.css') ?>">
