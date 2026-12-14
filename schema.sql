@@ -1,6 +1,6 @@
 -- Ruang Pulih | MySQL 8 / MariaDB | Untuk instalasi kosong.
 -- Database aktif: gunakan php database.php install agar data tetap terjaga.
--- Akun, riwayat skrining dan log akan terisi saat aplikasi digunakan.
+-- Jalankan php database.php install setelah impor untuk mengaktifkan 3 akun awal.
 SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS ruang_pulih CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ruang_pulih;
@@ -119,3 +119,56 @@ INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0004_facult
 ALTER TABLE users ADD COLUMN faculty_code VARCHAR(16) NULL,
 ADD FOREIGN KEY (faculty_code) REFERENCES faculties(code);
 INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0005_user_faculty.sql','d516cc5e432c1897752f7f6597fb8fe953dc59e3c8d064bb0b313b831842d736',UTC_TIMESTAMP());
+
+-- 0006_roles.sql
+CREATE TABLE roles (
+    code VARCHAR(20) PRIMARY KEY,
+    label VARCHAR(60) NOT NULL,
+    description VARCHAR(255) NOT NULL
+) ENGINE=InnoDB;
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0006_roles.sql','67f9eac144b812e791a83e6b24826fbb235900b7197a730431cf474e7e425223',UTC_TIMESTAMP());
+
+-- 0007_role_data.sql
+INSERT INTO roles (code,label,description) VALUES
+('admin','Admin','Mengelola pengguna, fakultas, publikasi dan laporan agregat.'),
+('pakar','Pakar','Meninjau gejala, aturan, ambang skor dan saran penanganan.'),
+('mahasiswa','Mahasiswa','Menjalankan skrining dan melihat riwayat pribadi.');
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0007_role_data.sql','25d54f37030ab24ffe19f2051eeb428e6b08f380accb76b24743aa230aa1b815',UTC_TIMESTAMP());
+
+-- 0008_user_roles.sql
+ALTER TABLE users
+    MODIFY role VARCHAR(20) NOT NULL DEFAULT 'mahasiswa',
+    ADD CONSTRAINT fk_users_role FOREIGN KEY (role) REFERENCES roles(code),
+    ADD COLUMN initial_role VARCHAR(20) NULL UNIQUE,
+    ADD CONSTRAINT fk_initial_role FOREIGN KEY (initial_role) REFERENCES roles(code),
+    ADD COLUMN session_version INT UNSIGNED NOT NULL DEFAULT 1,
+    ADD COLUMN last_login_at DATETIME NULL;
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0008_user_roles.sql','be97c3d4c29370847793da8fb0d1c095ec67eb4ce452cd87f9cd0ae45b2817b1',UTC_TIMESTAMP());
+
+-- 0009_role_permissions.sql
+CREATE TABLE role_permissions (
+    role_code VARCHAR(20) NOT NULL,
+    permission_code VARCHAR(45) NOT NULL,
+    PRIMARY KEY(role_code, permission_code),
+    FOREIGN KEY (role_code) REFERENCES roles(code)
+) ENGINE=InnoDB;
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0009_role_permissions.sql','b541dfd96bed9433c5b7634de3dafdf3e0aa07c41d549d041b361642579159fd',UTC_TIMESTAMP());
+
+-- 0010_permission_data.sql
+INSERT INTO role_permissions(role_code,permission_code) VALUES
+('admin','profile'),('admin','reports'),('admin','edit.pengguna'),
+('admin','edit.konten'),('admin','edit.data-master'),
+('pakar','profile'),('pakar','knowledge'),('pakar','edit.gejala'),
+('pakar','edit.solusi'),('pakar','edit.umum'),('pakar','edit.diagnosis'),
+('mahasiswa','profile'),('mahasiswa','screen'),('mahasiswa','history');
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0010_permission_data.sql','63bc1258a0f4d46ac463083d09b11de3b669f794b307faf071dbf17ffcdd6397',UTC_TIMESTAMP());
+
+-- 0011_initial_accounts.sql
+-- Tidak ada kata sandi publik. Aktifkan akun awal melalui php database.php install.
+INSERT INTO users (username,name,password_hash,role,active,initial_role)
+SELECT CASE WHEN existing.id IS NULL THEN r.code
+            ELSE CONCAT('rp_',r.code,'_',LEFT(REPLACE(UUID(),'-',''),10)) END,
+       CONCAT(r.label,' Ruang Pulih'),'!pending',r.code,0,r.code
+FROM roles r LEFT JOIN users existing ON existing.username=r.code
+WHERE r.code IN ('admin','pakar','mahasiswa');
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0011_initial_accounts.sql','979fcdaa0bd075e127f7cc2979d87d895e6202facfc8b4dbf1793760026e74aa',UTC_TIMESTAMP());

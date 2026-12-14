@@ -1,0 +1,5 @@
+CREATE TABLE roles (
+    code VARCHAR(20) PRIMARY KEY,
+    label VARCHAR(60) NOT NULL,
+    description VARCHAR(255) NOT NULL
+) ENGINE=InnoDB;

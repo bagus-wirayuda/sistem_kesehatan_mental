@@ -19,7 +19,11 @@ function field($value,$limit=60): string {
     return trim($value);
 }
 function user() {
-    return queryDb('SELECT id,name,role,(SELECT label FROM faculties WHERE code=users.faculty_code) AS faculty FROM users WHERE id=? AND active=1',[$_SESSION['uid']??0])->fetch(PDO::FETCH_ASSOC);
+    return queryDb('SELECT id,name,role,(SELECT label FROM faculties WHERE code=users.faculty_code) AS faculty FROM users WHERE id=? AND active=1 AND session_version=?',[$_SESSION['uid']??0,$_SESSION['sv']??0])->fetch(PDO::FETCH_ASSOC);
+}
+function requireAccess(array $user,string $permission): void {
+    check(rows('SELECT 1 FROM role_permissions WHERE role_code=? AND permission_code=?',
+        [$user['role'],$permission]),'Akses ditolak.',403);
 }
 function dashboard($user): array {
     $data=['user'=>$user,'token'=>$_SESSION['token']];
@@ -27,6 +31,9 @@ function dashboard($user): array {
     $data['faculties']=rows("SELECT code,label FROM faculties WHERE status='Aktif' ORDER BY label");
     if (!$user) return $data;
     $role=$user['role'];
+    requireAccess($user,match($role) {
+        'mahasiswa'=>'history','admin'=>'reports','pakar'=>'knowledge',default=>'denied'
+    });
     if ($role==='mahasiswa') {
         $kb=knowledge();
         $data['version']=hash('sha256',json_encode($kb));
@@ -64,6 +71,8 @@ function dashboard($user): array {
 function edit($user,$input) {
     global $db;
     $area=$input['area']??'';
+    check(is_string($area));
+    requireAccess($user,'edit.'.$area);
     $row=$input['row']??null;
     check(is_array($row) && array_is_list($row) && count($row)>=2);
     $code=field($row[0],$area==='konten'?80:16);
@@ -73,7 +82,7 @@ function edit($user,$input) {
         check(ctype_digit_safe($code) && (int)$code!==$user['id'],'Ubah profil sendiri melalui Pengaturan.');
         check(in_array($row[2]??'', ['mahasiswa','pakar','admin'],true) && in_array($row[3]??'',['Aktif','Nonaktif'],true));
         check(rows('SELECT id FROM users WHERE id=? FOR UPDATE',[$code]));
-        queryDb('UPDATE users SET name=?,role=?,active=? WHERE id=?',[field($value),$row[2],(int)($row[3]==='Aktif'),$code]);
+        queryDb('UPDATE users SET name=?,role=?,active=?,session_version=session_version+1 WHERE id=?',[field($value),$row[2],(int)($row[3]==='Aktif'),$code]);
     } elseif ($user['role']==='admin' && $area==='konten') {
         check(preg_match('/^[a-z0-9-]+$/D',$code),'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.');
         check(in_array($row[4]??'',['pengetahuan','berita'],true));
@@ -141,15 +150,19 @@ try {
             if ($faculty!=='') check(is_string($faculty) && rows("SELECT code FROM faculties WHERE code=? AND status='Aktif'",[$faculty]),'Fakultas tidak tersedia.');
             queryDb('INSERT INTO users(faculty_code,username,name,password_hash) VALUES(?,?,?,?)',[$faculty===''?null:$faculty,$username,field($input['name']??null),password_hash($password,PASSWORD_DEFAULT)]);
             $id=$db->lastInsertId();
+            $version=1;
         } else {
-            $account=queryDb('SELECT id,password_hash FROM users WHERE username=? AND active=1',[$username])->fetch();
+            $account=queryDb('SELECT id,password_hash,session_version FROM users WHERE username=? AND active=1',[$username])->fetch();
             check($account && password_verify($password,$account['password_hash']),'Username atau kata sandi salah, atau akun nonaktif.',401);
             $id=$account['id'];
+            $version=$account['session_version'];
         }
+        queryDb('UPDATE users SET last_login_at=UTC_TIMESTAMP() WHERE id=?',[$id]);
         session_regenerate_id(true);
-        $_SESSION=['uid'=>$id,'token'=>bin2hex(random_bytes(32))];
+        $_SESSION=['uid'=>$id,'sv'=>$version,'token'=>bin2hex(random_bytes(32))];
     } else {
         check($user,'Silakan masuk kembali.',401);
+        if ($action==='profile' || $action==='screen') requireAccess($user,$action);
         if ($action==='profile') queryDb('UPDATE users SET name=? WHERE id=?',[field($input['name']??null),$user['id']]);
         elseif ($action==='edit') edit($user,$input);
         elseif ($action==='screen' && $user['role']==='mahasiswa') {

@@ -8,8 +8,11 @@ require __DIR__.'/local.php';
 require __DIR__.'/db.php';
 try {
     $command=$argv[1]??'install';
-    if (!in_array($command,['install','update','akun','schema'],true)) {
-        throw new RuntimeException('Gunakan php database.php install, update, akun atau schema.');
+    if (!in_array($command,['install','update','akun','schema','reset'],true)) {
+        throw new RuntimeException('Gunakan php database.php install, update, akun, reset atau schema.');
+    }
+    if ($command==='reset' && !in_array($argv[2]??'', ['admin','pakar','mahasiswa'],true)) {
+        throw new RuntimeException('Gunakan php database.php reset admin, pakar atau mahasiswa.');
     }
     if ($command==='schema') {
         $snapshot=buildSchema();
@@ -49,7 +52,12 @@ try {
     require __DIR__.'/inference.php';
     knowledge();
     echo "Server ".$db->query('SELECT VERSION()')->fetchColumn()." | PHP ".PHP_VERSION.PHP_EOL;
-    foreach (['categories','symptoms','frequencies','levels','thresholds','guidance','faculties','posts','users','screenings','revisions','schema_migrations'] as $table) {
+    if (in_array($command,['install','reset'],true)) {
+        require __DIR__.'/initial-accounts.php';
+        echo "Peran | Username | Kata sandi baru (simpan sekarang, hanya tampil sekali)\n";
+        prepareInitialAccounts($admin,$command==='reset'?$argv[2]:null);
+    }
+    foreach (['roles','role_permissions','categories','symptoms','frequencies','levels','thresholds','guidance','faculties','posts','users','screenings','revisions','schema_migrations'] as $table) {
         echo $table.' = '.$db->query("SELECT COUNT(*) FROM `$table`")->fetchColumn().PHP_EOL;
     }
     echo "Aturan siap. 21 gejala, 4 bobot, 3 kelompok dan 15 tingkat dengan saran khusus.\n";
@@ -65,7 +73,7 @@ try {
         echo "Pastikan identitas $display. Ketik YA untuk memberi akses $role: ";
         if (trim((string)fgets(STDIN))!=='YA') throw new RuntimeException('Perubahan dibatalkan.');
         $admin->beginTransaction();
-        $change=$admin->prepare("UPDATE users SET role=? WHERE id=? AND active=1 AND role='mahasiswa'");
+        $change=$admin->prepare("UPDATE users SET role=?,session_version=session_version+1 WHERE id=? AND active=1 AND role='mahasiswa'");
         $change->execute([$role,$account['id']]);
         if (!$change->rowCount()) throw new RuntimeException('Akun sudah berubah.');
         $admin->commit();

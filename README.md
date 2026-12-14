@@ -13,7 +13,7 @@ cd /d C:\xampp\htdocs\sistem_kesehatan_mental
 C:\xampp\php\php.exe database.php install
 ```
 
-Jika PHP ada di PATH, cukup gunakan `php database.php install`. Perintah ini membuat ruang_pulih jika belum ada, memasang migrasi, memulihkan baris acuan yang hilang berdasarkan kunci tanpa mengganti nilai lama, lalu menampilkan versi PHP, server, dan jumlah baris setiap tabel. Tabel users, screenings, dan revisions baru terisi saat aplikasi digunakan.
+Jika PHP ada di PATH, cukup gunakan `php database.php install`. Perintah ini membuat ruang_pulih jika belum ada, memasang migrasi, memulihkan baris acuan yang hilang berdasarkan kunci tanpa mengganti nilai lama, lalu menampilkan versi PHP, server, dan jumlah baris setiap tabel. Tiga akun awal tersedia setelah perintah install. Tabel screenings dan revisions baru terisi saat aplikasi digunakan.
 
 Gunakan `php database.php update` untuk mengambil kode terbaru dari GitHub dan menjalankan instalasi kembali. Perintah ini membutuhkan Git pada branch main dan berhenti jika git pull --ff-only gagal. Untuk versi lama yang belum mendukung update lewat PHP, jalankan `git pull --ff-only origin main` terlebih dahulu. Untuk ZIP, perbarui sumber secara manual dan pertahankan config.local.php.
 
@@ -26,7 +26,7 @@ Pada XAMPP standar, program memakai root lokal tanpa kata sandi hanya untuk pema
 - Cadangkan database sebelum pembaruan. Program tidak membuat cadangan otomatis.
 - Hanya basis data kosong yang diisi dari schema.sql. Database lama diperiksa sebelum migrasi. Akun dan riwayat tidak perlu diimpor ulang.
 - Tabel schema_migrations mencatat nama berkas, checksum SHA-256 dan waktu selesai UTC. Pemanggilan berikutnya hanya memproses migrasi baru. Kunci MySQL menghindari dua pemasangan bersamaan.
-- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0006_nama_perubahan.sql` setelah 0005. Gunakan satu pernyataan SQL tanpa DELIMITER. Jalankan `php database.php schema` untuk menyusun ulang schema.sql dari berkas migrasi lalu `php tests/schema.php` untuk memverifikasi hasilnya. Perintah schema hanya memperbarui file SQL.
+- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0012_nama_perubahan.sql` setelah 0011. Gunakan satu pernyataan SQL tanpa DELIMITER. Jalankan `php database.php schema` untuk menyusun ulang schema.sql dari berkas migrasi lalu `php tests/schema.php` untuk memverifikasi hasilnya. Perintah schema hanya memperbarui file SQL.
 - Jika checksum berbeda, pulihkan file asli dari Git. Jika applied_at kosong, hentikan pembaruan dan periksa hasil SQL karena MySQL dapat menyimpan perubahan struktur meskipun proses terputus. Pulihkan cadangan yang terverifikasi sebelum mengulang bila diperlukan. Jangan mengosongkan riwayat migrasi.
 
 ## Akses langsung melalui XAMPP lokal
@@ -63,15 +63,27 @@ Buka http://127.0.0.1:8000/ di browser. Untuk Apache atau XAMPP, arahkan Documen
 
 ## Akses
 
-Semua pendaftaran menghasilkan akun mahasiswa. Untuk memberikan akses khusus, daftarkan akun pengelola dan pakar secara terpisah. Jalankan `php database.php akun` dari terminal untuk setiap akun. Ketik username, pilih admin atau pakar, verifikasi identitas lalu ketik YA. Tidak ada kredensial bawaan. Batasi akses ke terminal dan server database. Di Linux gunakan `php database.php akun`.
+Gunakan `php database.php install` untuk instalasi lokal pertama atau `php database.php update` untuk pembaruan dari GitHub. Keduanya mengaktifkan akun awal dan menampilkan kata sandi acak **sekali** di terminal. Simpan di pengelola kata sandi. Jangan bagikan tangkapan layar terminal. Login di [Ruang Pulih](http://localhost/sistem_kesehatan_mental/public/#/masuk).
+
+| Peran | Username awal | Fungsi |
+|---|---|---|
+| Admin | admin | Kelola akun, fakultas, publikasi dan laporan agregat |
+| Pakar | pakar | Tinjau aturan, kelola gejala, ambang dan saran |
+| Mahasiswa | mahasiswa | Skrining dan riwayat pribadi |
+
+Impor SQL atau pemasangan melalui web membuat akun awal dalam status terkunci. Jalankan perintah install di terminal untuk mengaktifkannya. Jika username sudah dipakai, akun lama tidak disentuh dan username alternatif ditampilkan di terminal. Instalasi berulang tidak mengganti kata sandi atau mengaktifkan kembali akun yang dinonaktifkan.
+
+Untuk mengganti kata sandi akun awal, jalankan `php database.php reset admin`, `php database.php reset pakar` atau `php database.php reset mahasiswa`. Periksa username lalu ketik YA. Sesi lama akun itu berakhir. Perintah ini hanya berlaku untuk akun awal aktif dengan peran asli. Jangan gunakan akun bersama untuk data pribadi. Nonaktifkan akun awal yang tidak diperlukan setelah menyiapkan akun pengelola pribadi.
+
+Pendaftaran publik selalu membuat akun mahasiswa. Untuk memberikan akses khusus kepada pengguna lain, jalankan `php database.php akun` dari terminal atau gunakan menu Pengguna. Verifikasi identitas pengguna terlebih dahulu. Batasi akses ke terminal dan server database.
 
 Muat ulang halaman. Admin dapat menetapkan peran pakar lewat Pengguna, menonaktifkan akun lain, mengelola daftar fakultas, artikel dan berita, serta mengunduh rekap mingguan CSV. Tanggal laporan menggunakan UTC. Pakar dapat meninjau pemetaan, mengedit pernyataan, ambang, dan saran. Pemetaan serta bobot dibuat tetap mengikuti makalah. Mahasiswa dapat melihat riwayatnya sendiri. Peran admin dan rincian izin mengikuti desain proyek dan merupakan keputusan implementasi.
 
-## Data dan aturan versi 5
+## Data dan aturan versi 11
 
 Instalasi baru dan pembaruan memakai migrasi yang sama. Isi awal mencakup 21 gejala, 4 bobot frekuensi, 3 kelompok, 15 interval, 5 saran umum, dan 15 saran khusus. Menu Basis pengetahuan memperlihatkan hubungan gejala, interval dan kode saran. Saran dan isi artikel bersifat edukatif. Pakar harus meninjau redaksi dan ambang sebelum penerapan di kampus.
 
-Pilihan suasana hati di beranda ditangani di browser, tidak disimpan dan tidak memengaruhi perhitungan. Riwayat lama menampilkan saran yang tersedia saat skrining tersebut dilakukan. Admin dapat memasukkan daftar fakultas kampus yang benar di Data master. Pilihan fakultas saat registrasi bersifat opsional. Akun dan hasil skrining tidak diisi dengan data fiktif.
+Pilihan suasana hati di beranda ditangani di browser, tidak disimpan dan tidak memengaruhi perhitungan. Riwayat lama menampilkan saran yang tersedia saat skrining tersebut dilakukan. Admin dapat memasukkan daftar fakultas kampus yang benar di Data master. Pilihan fakultas saat registrasi bersifat opsional. Tidak ada hasil skrining fiktif.
 
 ## Cara memeriksa inferensi
 
