@@ -2,6 +2,33 @@
 
 Prototipe edukasi untuk mengaudit aturan dalam makalah RBR kesehatan mental mahasiswa yang merujuk Wahyuni dan Winarso (2022). PHP native 8.1+, PDO MySQL, MySQL 8 dan JavaScript tanpa framework. Gunakan data simulasi. Aplikasi ini belum divalidasi untuk layanan klinis.
 
+## Instalasi dan pembaruan dari CMD Windows
+
+Aktifkan MySQL di XAMPP. Apache hanya diperlukan untuk membuka website. Buka CMD dan jalankan perintah berikut di folder proyek yang sudah berisi database.cmd.
+
+```bat
+cd /d C:\xampp\htdocs\sistem_kesehatan_mental
+database.cmd
+```
+
+Untuk mengambil versi terbaru dari GitHub sekaligus memasang migrasi berikutnya, jalankan perintah ini di folder yang sama.
+
+```bat
+database.cmd update
+```
+
+Mode update membutuhkan Git dan branch main. Jika git pull --ff-only gagal, migrasi tidak dijalankan. Salinan ZIP cukup diperbarui secara manual dengan mempertahankan config.local.php, lalu jalankan database.cmd. Perintah mengembalikan kode keluar 0 jika berhasil dan selain 0 jika gagal.
+
+Pada XAMPP standar, program memakai root lokal tanpa kata sandi hanya untuk pemasangan dan migrasi. Akun terbatas untuk aplikasi disimpan di config.local.php saat pertama kali diperlukan. Jika PHP tidak ditemukan, gunakan `set "PHP_EXE=D:\xampp\php\php.exe"`. Untuk akun administrator khusus, atur DB_ADMIN_USER dan DB_ADMIN_PASSWORD di lingkungan proses CMD. Jangan simpan rahasia dalam repositori. Untuk server atau port khusus atur juga DB_HOST, DB_PORT, DB_USER, DB_PASSWORD sesuai konfigurasi aplikasi di bawah.
+
+### Cara kerja pembaruan
+
+- Cadangkan database sebelum pembaruan. Program tidak membuat cadangan otomatis.
+- Hanya basis data kosong yang diisi dari schema.sql. Database lama diperiksa sebelum migrasi. Akun dan riwayat tidak perlu diimpor ulang.
+- Tabel schema_migrations mencatat nama berkas, checksum SHA-256 dan waktu selesai UTC. Pemanggilan berikutnya hanya memproses migrasi baru. Kunci MySQL menghindari dua pemasangan bersamaan.
+- Pengembang menambah satu file SQL per perubahan di migrations, misalnya `0002_nama_perubahan.sql` setelah 0001. Gunakan satu pernyataan SQL tanpa DELIMITER. Ikuti AGENTS.md. Perubahan schema.sql saja tidak memperbarui instalasi lama.
+- Jika checksum berbeda, pulihkan file asli dari Git. Jika applied_at kosong, hentikan pembaruan dan periksa hasil SQL karena MySQL dapat menyimpan perubahan struktur meskipun proses terputus. Pulihkan cadangan yang terverifikasi sebelum mengulang bila diperlukan. Jangan mengosongkan riwayat migrasi.
+
 ## Akses langsung melalui XAMPP lokal
 
 1. Simpan proyek lengkap termasuk file `.htaccess` di `htdocs/sistem_kesehatan_mental`. Jika sudah dikloning, jalankan `git pull --ff-only origin main` di folder tersebut.
@@ -27,6 +54,7 @@ GRANT SELECT, INSERT, UPDATE ON ruang_pulih.* TO 'ruang_pulih'@'localhost';
 export DB_HOST=127.0.0.1 DB_PORT=3306 DB_USER=ruang_pulih
 read -rs -p 'Password MySQL ' DB_PASSWORD
 export DB_PASSWORD
+php database.php
 php tests/inference.php
 php -S 127.0.0.1:8000 -t public
 ```
@@ -45,7 +73,8 @@ Muat ulang halaman. Admin dapat menetapkan peran pakar lewat Pengguna, menonakti
 
 ## Cara memeriksa inferensi
 
-Uji dengan `php tests/inference.php` pada basis data yang baru diimpor sebelum ambang diedit. Masukkan bobot berikut dari G001 hingga G021 untuk mereplikasi audit Tabel 7. Delapan gejala yang tidak disebut pada contoh diberi nol hanya dalam kasus uji. Formulir mengharuskan semua jawaban terisi.
+Uji dengan `php database.php
+php tests/inference.php` pada basis data yang baru diimpor sebelum ambang diedit. Masukkan bobot berikut dari G001 hingga G021 untuk mereplikasi audit Tabel 7. Delapan gejala yang tidak disebut pada contoh diberi nol hanya dalam kasus uji. Formulir mengharuskan semua jawaban terisi.
 
 ```text
 1 1 0 0 0 1 0 1 1 1 2 2 1 2 3 0 0 2 1 0 0

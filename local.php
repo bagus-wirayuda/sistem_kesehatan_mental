@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/migrations.php';
 function localInstallAllowed(): bool {
     return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)
         && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')
@@ -15,15 +16,11 @@ function installLocal(): void {
     ]);
     $lock = $admin->query("SELECT GET_LOCK('ruang_pulih_setup',5)")->fetchColumn();
     if (!$lock || !localInstallAllowed()) throw new RuntimeException();
-    $count = $admin->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='ruang_pulih'")->fetchColumn();
-    if (!$count) {
-        $admin->exec(file_get_contents(__DIR__.'/schema.sql'));
-    }
-    // Skip imports for existing installations. Reject incomplete schemas.
-    $admin->exec('USE ruang_pulih');
-    foreach (['users','posts','categories','symptoms','frequencies','levels','thresholds','screenings','faculties','revisions'] as $table) {
-        $admin->query("SELECT 1 FROM `$table` LIMIT 0")->closeCursor();
-    }
+    migrateDatabase($admin);
+    createLocalAccount($admin);
+}
+
+function createLocalAccount(PDO $admin): void {
     $user='rp_'.bin2hex(random_bytes(6));
     $password=bin2hex(random_bytes(24));
     $admin->exec("CREATE USER '$user'@'localhost' IDENTIFIED BY '$password'");
@@ -31,7 +28,8 @@ function installLocal(): void {
         $admin->exec("GRANT SELECT, INSERT, UPDATE ON ruang_pulih.* TO '$user'@'localhost'");
         $test=new PDO('mysql:host=127.0.0.1;dbname=ruang_pulih',$user,$password);
         $test->query('SELECT 1 FROM users LIMIT 0');
-        $config="<?php\nreturn ".var_export([$user,$password],true).";\n";
+        $config="<?php
+require_once __DIR__.'/migrations.php';\nreturn ".var_export([$user,$password],true).";\n";
         $path=__DIR__.'/config.local.php';
         $file=fopen($path,'x');
         if (!$file) throw new RuntimeException();
