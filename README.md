@@ -87,7 +87,7 @@ Buka http://127.0.0.1:8000/. Untuk Apache atau XAMPP, arahkan DocumentRoot hanya
 ## Peran dan wewenang
 
 - **Mahasiswa** mendaftar sendiri, mengisi skrining, melihat riwayat pribadi, dan mengubah nama serta kata sandinya.
-- **Pakar** meninjau dan mengubah pernyataan gejala, ambang diagnosis per kelompok, saran khusus per kelompok dan tingkat, serta saran umum per tingkat. Pakar juga dapat menambah, mengubah, dan menghapus artikel rubrik pengetahuan.
+- **Pakar** mengelola gejala (tambah, ubah, hapus) dan bobot (tambah, ubah label, hapus), serta meninjau ambang diagnosis, saran khusus per kelompok dan tingkat, dan saran umum per tingkat.
 - **Admin** mengelola akun (peran dan status aktif), data master fakultas, artikel pengetahuan dan berita, serta mengunduh rekap mingguan CSV.
 
 Perubahan pakar dan admin tercatat di Riwayat revisi atau Riwayat aktivitas beserta jenis aksinya (tambah, ubah, hapus).
@@ -100,9 +100,9 @@ Untuk mengganti kata sandi akun awal dari terminal, jalankan `php database.php r
 
 Isi awal mencakup 21 gejala, 4 bobot frekuensi, 3 kelompok (Stres, Depresi, Gangguan kecemasan), 15 interval ambang, 5 saran umum, dan 15 saran khusus. Menu Basis pengetahuan memperlihatkan hubungan gejala, interval, dan kode saran.
 
-Instrumen tetap 21 butir dengan 7 butir per kelompok sesuai makalah. Karena itu gejala tidak dapat ditambah atau dihapus dari antarmuka; pakar hanya mengubah pernyataannya. Skor kelompok adalah dua kali jumlah bobot tujuh butirnya. Skor bukan persentase. Perubahan ambang hanya berlaku untuk skrining baru; riwayat lama tetap menampilkan hasil yang dihitung saat skrining dilakukan.
+Instrumen awal berisi 21 butir dengan 7 butir per kelompok sesuai makalah. Pakar dapat menambah atau menghapus gejala, tetapi setiap kelompok harus tetap memiliki minimal satu gejala. Skor maksimum kelompok = 2 × jumlah gejala × bobot tertinggi (pada data makalah: 42). Skor bukan persentase. Perubahan yang membuat ambang melampaui skor maksimum ditolak. Perubahan ambang hanya berlaku untuk skrining baru; riwayat lama tetap menampilkan hasil yang dihitung saat skrining dilakukan.
 
-Pilihan suasana hati di beranda hanya ditampilkan di browser. Pilihan itu tidak disimpan dan tidak memengaruhi perhitungan. Admin dapat memasukkan daftar fakultas kampus yang benar di Data master. Pilihan fakultas saat registrasi bersifat opsional.
+Admin dapat memasukkan daftar fakultas kampus yang benar di Data master. Pilihan fakultas saat registrasi bersifat opsional.
 
 ## Cara memeriksa inferensi
 

@@ -205,3 +205,15 @@ INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0017_pakar_
 -- 0018_revisi_aksi.sql
 ALTER TABLE revisions ADD COLUMN action VARCHAR(12) NOT NULL DEFAULT 'ubah';
 INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0018_revisi_aksi.sql','27ce55a107e8e34e4b115c5bc7e3997a3efea2b0f507cd7e81cb7b6576519f66',UTC_TIMESTAMP());
+
+-- 0019_hapus_izin_konten_pakar.sql
+DELETE FROM role_permissions WHERE role_code='pakar' AND permission_code='edit.konten';
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0019_hapus_izin_konten_pakar.sql','e6cdc722d4e7956d8ec9845993bb4c245f72934a7a531a72895b3ba3671d1afa',UTC_TIMESTAMP());
+
+-- 0020_hapus_konten_contoh.sql
+DELETE FROM posts WHERE slug IN ('stres-akademik','rutinitas-tidur','konseling-kampus','pekan-kesejahteraan','ruang-cerita');
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0020_hapus_konten_contoh.sql','eb3d1090dbd248206ed7f981a90528e3578be2ace0faff5c3232a08f0d289e64',UTC_TIMESTAMP());
+
+-- 0021_izin_bobot_pakar.sql
+INSERT INTO role_permissions(role_code,permission_code) VALUES ('pakar','edit.bobot');
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0021_izin_bobot_pakar.sql','279caea708b8fe6287ecc3f62099c5f5d89f6e94368cbd38e60cb942cede7a0f',UTC_TIMESTAMP());

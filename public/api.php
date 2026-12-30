@@ -7,16 +7,18 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 if (!session_start(['use_strict_mode'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Lax','cookie_secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS']!=='off'])) send(['error'=>'Penyimpanan sesi PHP belum tersedia.'],500);
 
-// Setiap area dan aksi yang diizinkan. Izin peran tetap diperiksa di tabel role_permissions.
+// Area dan aksi yang diizinkan. Izin peran tetap diperiksa di tabel role_permissions.
 const RECORD_MODES = [
     'pengguna'=>['update'],
     'konten'=>['create','update','delete'],
     'data-master'=>['create','update','delete'],
-    'gejala'=>['update'],
+    'gejala'=>['create','update','delete'],
+    'bobot'=>['create','update','delete'],
     'solusi'=>['update'],
     'umum'=>['update'],
     'diagnosis'=>['update'],
 ];
+const KB_AREAS = ['gejala','bobot','solusi','umum','diagnosis'];
 const REVISION_ACTIONS = ['create'=>'tambah','update'=>'ubah','delete'=>'hapus'];
 
 function send($data, $status=200): never {
@@ -45,6 +47,7 @@ function dashboard($user): array {
     $data=['user'=>$user,'token'=>$_SESSION['token']];
     $data['posts']=rows('SELECT slug,title,intro,body,section FROM posts ORDER BY slug');
     $data['faculties']=rows("SELECT code,label FROM faculties WHERE status='Aktif' ORDER BY label");
+    $data['butir']=(int)rows('SELECT COUNT(*) FROM symptoms')[0][0];
     if (!$user) return $data;
     $role=$user['role'];
     requireAccess($user,match($role) {
@@ -54,7 +57,7 @@ function dashboard($user): array {
         $kb=knowledge();
         $data['version']=hash('sha256',json_encode($kb));
         $data['questions']=$kb['questions'];
-        $data['options']=array_column($kb['options'],1);
+        $data['options']=$kb['options'];
         $data['history']=[];
         foreach (rows('SELECT id,created_at,snapshot FROM screenings WHERE user_id=? ORDER BY id DESC',[$user['id']]) as [$id,$date,$json]) {
             $data['history'][]=compact('id','date')+json_decode($json,true);
@@ -62,13 +65,10 @@ function dashboard($user): array {
         return $data;
     }
     $data['logs']=rows('SELECT created_at,action,area,entry_code FROM revisions WHERE actor=? ORDER BY id DESC LIMIT 200',[$user['id']]);
-    $data['tables']=['konten'=>rows(
-        $role==='admin'
-            ? 'SELECT slug,title,intro,body,section FROM posts ORDER BY slug'
-            : "SELECT slug,title,intro,body,section FROM posts WHERE section='pengetahuan' ORDER BY slug"
-    )];
+    $data['maks']=['P1'=>groupMax('P1'),'P2'=>groupMax('P2'),'P3'=>groupMax('P3')];
     if ($role==='admin') {
-        $data['tables']+=[
+        $data['tables']=[
+            'konten'=>rows('SELECT slug,title,intro,body,section FROM posts ORDER BY slug'),
             'pengguna'=>rows("SELECT id,name,role,IF(active,'Aktif','Nonaktif'),username FROM users ORDER BY id"),
             'data-master'=>rows('SELECT code,label,status FROM faculties ORDER BY code')
         ];
@@ -78,7 +78,7 @@ function dashboard($user): array {
         }
         $data['weekly']=rows("SELECT DATE_FORMAT(created_at,'%x-W%v') AS week_id,COUNT(*) FROM screenings GROUP BY week_id ORDER BY week_id DESC");
     } else {
-        $data['tables']+=[
+        $data['tables']=[
             'basis'=>rows("SELECT category,GROUP_CONCAT(code ORDER BY code SEPARATOR ' OR ') FROM symptoms GROUP BY category ORDER BY category"),
             'gejala'=>rows('SELECT code,statement,category FROM symptoms ORDER BY code'),
             'bobot'=>rows('SELECT weight,label FROM frequencies ORDER BY weight'),
@@ -90,14 +90,18 @@ function dashboard($user): array {
     return $data;
 }
 
-// Satu pintu untuk tambah, ubah, dan hapus. Semua pemeriksaan izin dan aturan dilakukan di server.
+// Skor maksimum satu kelompok mengikuti jumlah gejala dan bobot tertinggi yang berlaku sekarang.
+function groupMax(string $group): int {
+    return (int)rows('SELECT 2*COUNT(*)*(SELECT MAX(weight) FROM frequencies) FROM symptoms WHERE category=?',[$group])[0][0];
+}
+
+// Satu pintu untuk tambah, ubah, dan hapus. Izin dan aturan diperiksa di server.
 function recordChange(array $user, array $input): void {
     global $db;
     $area=$input['area']??'';
     $mode=$input['mode']??'';
     check(is_string($area) && isset(RECORD_MODES[$area]) && is_string($mode) && in_array($mode,RECORD_MODES[$area],true),'Aksi ini tidak tersedia untuk data tersebut.',403);
     requireAccess($user,'edit.'.$area);
-    $role=$user['role'];
     $row=$input['row']??[];
     $db->beginTransaction();
 
@@ -121,13 +125,8 @@ function recordChange(array $user, array $input): void {
             $body=field($row[3],5000);
             $section=$row[4]??'';
             check(in_array($section,['pengetahuan','berita'],true),'Rubrik tidak valid.');
-            check($role==='admin' || $section==='pengetahuan','Pakar hanya dapat mengelola rubrik pengetahuan.',403);
         }
-        if ($mode!=='create') {
-            $current=rows('SELECT section FROM posts WHERE slug=? FOR UPDATE',[$code]);
-            check($current,'Entri tidak ditemukan.',404);
-            check($role==='admin' || $current[0][0]==='pengetahuan','Pakar hanya dapat mengelola rubrik pengetahuan.',403);
-        }
+        if ($mode!=='create') check(rows('SELECT slug FROM posts WHERE slug=? FOR UPDATE',[$code]),'Entri tidak ditemukan.',404);
         if ($mode==='delete') queryDb('DELETE FROM posts WHERE slug=?',[$code]);
         elseif ($mode==='create') queryDb('INSERT INTO posts(slug,title,intro,body,section) VALUES(?,?,?,?,?)',[$code,$title,$intro,$body,$section]);
         else queryDb('UPDATE posts SET title=?,intro=?,body=?,section=? WHERE slug=?',[$title,$intro,$body,$section,$code]);
@@ -150,12 +149,44 @@ function recordChange(array $user, array $input): void {
             }
         }
     } elseif ($area==='gejala') {
-        check(is_array($row) && array_is_list($row) && count($row)>=2,'Periksa isi kolom.');
-        $code=field($row[0],4);
-        check(preg_match('/^G[0-9]{3}$/D',$code),'Kode gejala tidak valid.');
-        $statement=field($row[1],250);
-        check(rows('SELECT code FROM symptoms WHERE code=? FOR UPDATE',[$code]),'Gejala tidak ditemukan.',404);
-        queryDb('UPDATE symptoms SET statement=? WHERE code=?',[$statement,$code]);
+        if ($mode==='delete') {
+            $code=field($input['code']??null,4);
+            check(rows('SELECT code FROM symptoms WHERE code=? FOR UPDATE',[$code]),'Gejala tidak ditemukan.',404);
+            queryDb('DELETE FROM symptoms WHERE code=?',[$code]);
+        } else {
+            check(is_array($row) && array_is_list($row) && count($row)>=3,'Periksa isi kolom.');
+            $statement=field($row[1],250);
+            check(in_array($row[2]??'',['P1','P2','P3'],true),'Kelompok tidak valid.');
+            if ($mode==='create') {
+                $next=(int)rows("SELECT COALESCE(MAX(CAST(SUBSTRING(code,2) AS UNSIGNED)),0)+1 FROM symptoms FOR UPDATE")[0][0];
+                $code=sprintf('G%03d',$next);
+                queryDb('INSERT INTO symptoms(code,statement,category) VALUES(?,?,?)',[$code,$statement,$row[2]]);
+            } else {
+                $code=field($row[0],4);
+                check(preg_match('/^G[0-9]{3}$/D',$code),'Kode gejala tidak valid.');
+                check(rows('SELECT code FROM symptoms WHERE code=? FOR UPDATE',[$code]),'Gejala tidak ditemukan.',404);
+                queryDb('UPDATE symptoms SET statement=?,category=? WHERE code=?',[$statement,$row[2],$code]);
+            }
+        }
+    } elseif ($area==='bobot') {
+        if ($mode==='delete') {
+            $code=field($input['code']??null,1);
+            check(rows('SELECT weight FROM frequencies WHERE weight=? FOR UPDATE',[$code]),'Bobot tidak ditemukan.',404);
+            queryDb('DELETE FROM frequencies WHERE weight=?',[$code]);
+        } else {
+            check(is_array($row) && array_is_list($row) && count($row)>=2,'Periksa isi kolom.');
+            $label=field($row[1],40);
+            if ($mode==='create') {
+                check(ctype_digit_safe($row[0]??'') && strlen((string)$row[0])===1 && (int)$row[0]<=9,'Bobot harus angka 0–9.');
+                $code=(string)(int)$row[0];
+                check(!rows('SELECT weight FROM frequencies WHERE weight=?',[$code]),'Bobot itu sudah ada.',409);
+                queryDb('INSERT INTO frequencies(weight,label) VALUES(?,?)',[(int)$code,$label]);
+            } else {
+                $code=field($row[0],1);
+                check(rows('SELECT weight FROM frequencies WHERE weight=? FOR UPDATE',[$code]),'Bobot tidak ditemukan.',404);
+                queryDb('UPDATE frequencies SET label=? WHERE weight=?',[$label,$code]);
+            }
+        }
     } elseif ($area==='solusi') {
         check(is_array($row) && array_is_list($row) && count($row)>=2,'Periksa isi kolom.');
         $code=field($row[0],16);
@@ -176,12 +207,23 @@ function recordChange(array $user, array $input): void {
         check(in_array($code,['P1','P2','P3'],true) && ($row[1]??'')==='0','Kode kelompok tidak valid.');
         $limits=rows('SELECT tier,minimum FROM thresholds WHERE category=? ORDER BY tier FOR UPDATE',[$code]);
         check($limits,'Kelompok tidak ditemukan.',404);
+        $max=groupMax($code);
         $prev=-1;
         foreach ($limits as [$tier]) {
             $min=$row[$tier]??'';
-            check(ctype_digit_safe($min) && (int)$min>$prev && (int)$min<=42,'Ambang harus naik dari 0 hingga paling tinggi 42.');
+            check(ctype_digit_safe($min) && (int)$min>$prev && (int)$min<=$max,"Ambang harus naik dari 0 hingga paling tinggi $max.");
             $prev=(int)$min;
             queryDb('UPDATE thresholds SET minimum=? WHERE category=? AND tier=?',[$prev,$code,$tier]);
+        }
+    }
+
+    // Setiap perubahan basis pengetahuan harus lulus pemeriksaan aturan sebelum disimpan.
+    if (in_array($area,KB_AREAS,true)) {
+        try {
+            knowledge();
+        } catch (RuntimeException $e) {
+            $db->rollBack();
+            send(['error'=>$e->getMessage()],422);
         }
     }
     queryDb('INSERT INTO revisions(actor,area,entry_code,action) VALUES(?,?,?,?)',[$user['id'],$area,$code,REVISION_ACTIONS[$mode]]);

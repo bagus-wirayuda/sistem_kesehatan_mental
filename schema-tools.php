@@ -27,8 +27,8 @@ function buildSchema(): string {
 
 // Only replay the original reference inserts, never user records or arbitrary DDL.
 function restoreReference(PDO $db, bool $additional): int {
-    $keys=['categories'=>'code','symptoms'=>'code','frequencies'=>'weight',
-           'levels'=>'id','thresholds'=>'category','posts'=>'slug','guidance'=>'category'];
+    // Gejala, bobot, dan konten dikelola pakar atau admin dan tidak dipulihkan otomatis.
+    $keys=['categories'=>'code','levels'=>'id','thresholds'=>'category','guidance'=>'category'];
     $source=$additional ? readSql(__DIR__.'/migrations/0003_guidance_data.sql') : baseline();
     preg_match_all('/^INSERT INTO ([a-z_]+)\b.*?;[ \t]*$/ms',$source,$matches,PREG_SET_ORDER);
     $db->beginTransaction();

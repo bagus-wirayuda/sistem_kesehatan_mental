@@ -71,7 +71,8 @@ try {
     foreach (['roles','role_permissions','categories','symptoms','frequencies','levels','thresholds','guidance','faculties','posts','users','screenings','revisions','schema_migrations'] as $table) {
         echo $table.' = '.$db->query("SELECT COUNT(*) FROM `$table`")->fetchColumn().PHP_EOL;
     }
-    echo "Aturan siap. 21 gejala, 4 bobot, 3 kelompok dan 15 tingkat dengan saran khusus.\n";
+    $kb=knowledge();
+    echo "Aturan siap. ".count($kb['questions'])." gejala, ".count($kb['options'])." bobot, 3 kelompok dan 15 tingkat dengan saran khusus.\n";
     if (($argv[1]??'')==='akun') {
         echo "Username mahasiswa yang sudah terdaftar: ";
         $username=trim((string)fgets(STDIN));

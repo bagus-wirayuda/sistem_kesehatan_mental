@@ -4,7 +4,7 @@ require __DIR__.'/../db.php';
 $db=connect();
 $expected=[
     'admin'=>['profile','reports','edit.pengguna','edit.konten','edit.data-master'],
-    'pakar'=>['profile','knowledge','edit.gejala','edit.solusi','edit.umum','edit.diagnosis','edit.konten'],
+    'pakar'=>['profile','knowledge','edit.gejala','edit.solusi','edit.umum','edit.diagnosis','edit.bobot'],
     'mahasiswa'=>['profile','screen','history']
 ];
 foreach ($expected as $role=>$permissions) {
