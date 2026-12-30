@@ -21,7 +21,8 @@ function buildSchema(): string {
         $sql.="\n-- $name\n".rtrim(rtrim($body),';').";\n";
         $sql.="INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('$name','$hash',UTC_TIMESTAMP());\n";
     }
-    return $sql;
+    // Literal SQL di berkas PHP dapat membawa CRLF di Windows. schema.sql selalu LF.
+    return str_replace("\r\n","\n",$sql);
 }
 
 // Only replay the original reference inserts, never user records or arbitrary DDL.

@@ -47,6 +47,17 @@ try {
         createLocalAccount($admin);
         echo "Akun aplikasi lokal dibuat. Simpan config.local.php secara pribadi.\n";
     }
+    // Akun aplikasi lama mungkin belum punya hak DELETE untuk fitur hapus.
+    if (is_file(__DIR__.'/config.local.php')) {
+        [$appUser]=require __DIR__.'/config.local.php';
+        if (preg_match('/^rp_[a-f0-9]+$/D',$appUser)) {
+            try {
+                $admin->exec("GRANT SELECT, INSERT, UPDATE, DELETE ON ruang_pulih.* TO '$appUser'@'localhost'");
+            } catch (PDOException $e) {
+                echo "Peringatan: hak DELETE untuk akun aplikasi belum dapat ditambahkan. Fitur hapus memerlukan hak tersebut.\n";
+            }
+        }
+    }
     $db=connect();
     $db->query('SELECT 1 FROM users LIMIT 0');
     require __DIR__.'/inference.php';
@@ -79,7 +90,6 @@ try {
         $admin->commit();
         echo "Akses $role aktif. Silakan masuk ulang.\n";
     }
-    if ($command==='install') prepareDemoAccounts($admin);
     echo "Database ruang_pulih siap. Koneksi aplikasi berhasil.\n";
 } catch (Throwable $e) {
     $message=$e->getMessage();

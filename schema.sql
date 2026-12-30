@@ -185,3 +185,23 @@ FROM roles r
 WHERE r.code IN ('admin','pakar','mahasiswa')
 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.username=CONCAT('demo_',r.code));
 INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0013_demo_accounts.sql','195d85ad8e30c83fb82f397d5904d2774ca23008dfdd717833415df313bf0979',UTC_TIMESTAMP());
+
+-- 0014_hapus_akun_demo.sql
+DELETE FROM users WHERE local_demo=1 AND id NOT IN (SELECT user_id FROM screenings) AND id NOT IN (SELECT actor FROM revisions);
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0014_hapus_akun_demo.sql','84e390b110cbc67340c1d2c01dd6e84c6c0d44f794a54d9a215980e12ef8a7c8',UTC_TIMESTAMP());
+
+-- 0015_arsipkan_akun_demo.sql
+UPDATE users SET username=CONCAT('arsip_',id),name='Akun arsip',active=0,password_hash='!arsip',session_version=session_version+1 WHERE local_demo=1;
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0015_arsipkan_akun_demo.sql','f584381235af03515fd380e570319d6d7189372e7d30e1940d8911b9f899df05',UTC_TIMESTAMP());
+
+-- 0016_hapus_kolom_akun_demo.sql
+ALTER TABLE users DROP COLUMN local_demo;
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0016_hapus_kolom_akun_demo.sql','679d3f374a13217dccbd314e882f093260323ed04302c355b6fc59286162358a',UTC_TIMESTAMP());
+
+-- 0017_pakar_konten.sql
+INSERT INTO role_permissions(role_code,permission_code) VALUES ('pakar','edit.konten');
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0017_pakar_konten.sql','a19f105769c131ba3f500857bdf2e4956f6c85b13eac05078d5266309bc82828',UTC_TIMESTAMP());
+
+-- 0018_revisi_aksi.sql
+ALTER TABLE revisions ADD COLUMN action VARCHAR(12) NOT NULL DEFAULT 'ubah';
+INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES ('0018_revisi_aksi.sql','27ce55a107e8e34e4b115c5bc7e3997a3efea2b0f507cd7e81cb7b6576519f66',UTC_TIMESTAMP());

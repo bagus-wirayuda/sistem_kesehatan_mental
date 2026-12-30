@@ -6,6 +6,19 @@ ini_set('display_errors','0');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 if (!session_start(['use_strict_mode'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Lax','cookie_secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS']!=='off'])) send(['error'=>'Penyimpanan sesi PHP belum tersedia.'],500);
+
+// Setiap area dan aksi yang diizinkan. Izin peran tetap diperiksa di tabel role_permissions.
+const RECORD_MODES = [
+    'pengguna'=>['update'],
+    'konten'=>['create','update','delete'],
+    'data-master'=>['create','update','delete'],
+    'gejala'=>['update'],
+    'solusi'=>['update'],
+    'umum'=>['update'],
+    'diagnosis'=>['update'],
+];
+const REVISION_ACTIONS = ['create'=>'tambah','update'=>'ubah','delete'=>'hapus'];
+
 function send($data, $status=200): never {
     http_response_code($status);
     echo json_encode($data,JSON_INVALID_UTF8_SUBSTITUTE);
@@ -18,11 +31,11 @@ function field($value,$limit=60): string {
     check(is_string($value) && trim($value)!=='' && preg_match('/^.{1,'.$limit.'}$/usD',trim($value)),'Periksa isi dan panjang kolom.');
     return trim($value);
 }
-function demoAllowed(): int {
-    return (int)(localRequest() && (!getenv('APP_ENV') || getenv('APP_ENV')==='local'));
+function ctype_digit_safe($v): bool {
+    return is_string($v) && preg_match('/^[0-9]+$/D',$v);
 }
 function user() {
-    return queryDb('SELECT id,name,role,(SELECT label FROM faculties WHERE code=users.faculty_code) AS faculty FROM users WHERE id=? AND active=1 AND session_version=? AND (local_demo=0 OR ?=1)',[$_SESSION['uid']??0,$_SESSION['sv']??0,demoAllowed()])->fetch(PDO::FETCH_ASSOC);
+    return queryDb('SELECT id,name,role,(SELECT label FROM faculties WHERE code=users.faculty_code) AS faculty FROM users WHERE id=? AND active=1 AND session_version=?',[$_SESSION['uid']??0,$_SESSION['sv']??0])->fetch(PDO::FETCH_ASSOC);
 }
 function requireAccess(array $user,string $permission): void {
     check(rows('SELECT 1 FROM role_permissions WHERE role_code=? AND permission_code=?',
@@ -48,11 +61,16 @@ function dashboard($user): array {
         }
         return $data;
     }
-    $data['logs']=rows('SELECT created_at,area,entry_code FROM revisions WHERE actor=? ORDER BY id DESC',[$user['id']]);
+    $data['logs']=rows('SELECT created_at,action,area,entry_code FROM revisions WHERE actor=? ORDER BY id DESC LIMIT 200',[$user['id']]);
+    $data['tables']=['konten'=>rows(
+        $role==='admin'
+            ? 'SELECT slug,title,intro,body,section FROM posts ORDER BY slug'
+            : "SELECT slug,title,intro,body,section FROM posts WHERE section='pengetahuan' ORDER BY slug"
+    )];
     if ($role==='admin') {
-        $data['tables']=[
+        $data['tables']+=[
             'pengguna'=>rows("SELECT id,name,role,IF(active,'Aktif','Nonaktif'),username FROM users ORDER BY id"),
-            'data-master'=>rows('SELECT * FROM faculties ORDER BY code')
+            'data-master'=>rows('SELECT code,label,status FROM faculties ORDER BY code')
         ];
         $data['daily']=[];
         for ($i=6;$i>=0;$i--) {
@@ -60,7 +78,7 @@ function dashboard($user): array {
         }
         $data['weekly']=rows("SELECT DATE_FORMAT(created_at,'%x-W%v') AS week_id,COUNT(*) FROM screenings GROUP BY week_id ORDER BY week_id DESC");
     } else {
-        $data['tables']=[
+        $data['tables']+=[
             'basis'=>rows("SELECT category,GROUP_CONCAT(code ORDER BY code SEPARATOR ' OR ') FROM symptoms GROUP BY category ORDER BY category"),
             'gejala'=>rows('SELECT code,statement,category FROM symptoms ORDER BY code'),
             'bobot'=>rows('SELECT weight,label FROM frequencies ORDER BY weight'),
@@ -71,58 +89,105 @@ function dashboard($user): array {
     }
     return $data;
 }
-function edit($user,$input) {
+
+// Satu pintu untuk tambah, ubah, dan hapus. Semua pemeriksaan izin dan aturan dilakukan di server.
+function recordChange(array $user, array $input): void {
     global $db;
     $area=$input['area']??'';
-    check(is_string($area));
+    $mode=$input['mode']??'';
+    check(is_string($area) && isset(RECORD_MODES[$area]) && is_string($mode) && in_array($mode,RECORD_MODES[$area],true),'Aksi ini tidak tersedia untuk data tersebut.',403);
     requireAccess($user,'edit.'.$area);
-    $row=$input['row']??null;
-    check(is_array($row) && array_is_list($row) && count($row)>=2);
-    $code=field($row[0],$area==='konten'?80:16);
-    $value=field($row[1],500);
+    $role=$user['role'];
+    $row=$input['row']??[];
     $db->beginTransaction();
-    if ($user['role']==='admin' && $area==='pengguna') {
+
+    if ($area==='pengguna') {
+        check(is_array($row) && array_is_list($row) && count($row)>=4,'Periksa isi kolom.');
+        $code=field($row[0],16);
         check(ctype_digit_safe($code) && (int)$code!==$user['id'],'Ubah profil sendiri melalui Pengaturan.');
-        check(in_array($row[2]??'', ['mahasiswa','pakar','admin'],true) && in_array($row[3]??'',['Aktif','Nonaktif'],true));
-        check(rows('SELECT id FROM users WHERE id=? FOR UPDATE',[$code]));
-        queryDb('UPDATE users SET name=?,role=?,active=?,session_version=session_version+1 WHERE id=?',[field($value),$row[2],(int)($row[3]==='Aktif'),$code]);
-    } elseif ($user['role']==='admin' && $area==='konten') {
-        check(preg_match('/^[a-z0-9-]+$/D',$code),'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.');
-        check(in_array($row[4]??'',['pengetahuan','berita'],true));
-        $values=[field($value,120),field($row[2],220),field($row[3],5000),$row[4],$code];
-        if (!empty($input['create'])) queryDb('INSERT INTO posts(title,intro,body,section,slug) VALUES(?,?,?,?,?)',$values);
-        else queryDb('UPDATE posts SET title=?,intro=?,body=?,section=? WHERE slug=?',$values);
-    } elseif ($user['role']==='admin' && $area==='data-master') {
-        check(in_array($row[2]??'',['Aktif','Nonaktif'],true));
-        if (!empty($input['create'])) queryDb('INSERT INTO faculties VALUES(?,?,?)',[$code,field($value,120),$row[2]]);
-        else queryDb('UPDATE faculties SET label=?,status=? WHERE code=?',[field($value,120),$row[2],$code]);
-    } elseif ($user['role']==='pakar' && $area==='gejala') {
-        check(rows('SELECT code FROM symptoms WHERE code=?',[$code]));
-        queryDb('UPDATE symptoms SET statement=? WHERE code=?',[field($value,250),$code]);
-    } elseif ($user['role']==='pakar' && $area==='solusi') {
-        check(preg_match('/^(P[123])-([1-5])$/D',$code,$rule));
-        queryDb('UPDATE guidance SET tip=? WHERE category=? AND tier=?',[$value,$rule[1],$rule[2]]);
-    } elseif ($user['role']==='pakar' && $area==='umum') {
-        check(preg_match('/^[1-5]$/D',$code));
-        queryDb('UPDATE levels SET advice=? WHERE id=?',[$value,$code]);
-    } elseif ($user['role']==='pakar' && $area==='diagnosis') {
-        check(in_array($code,['P1','P2','P3'],true));
+        $name=field($row[1],60);
+        check(in_array($row[2]??'',['mahasiswa','pakar','admin'],true) && in_array($row[3]??'',['Aktif','Nonaktif'],true),'Peran atau status tidak valid.');
+        check(rows('SELECT id FROM users WHERE id=? FOR UPDATE',[$code]),'Akun tidak ditemukan.',404);
+        queryDb('UPDATE users SET name=?,role=?,active=?,session_version=session_version+1 WHERE id=?',[$name,$row[2],(int)($row[3]==='Aktif'),$code]);
+    } elseif ($area==='konten') {
+        if ($mode==='delete') {
+            $code=field($input['code']??null,80);
+        } else {
+            check(is_array($row) && array_is_list($row) && count($row)>=5,'Periksa isi kolom.');
+            $code=field($row[0],80);
+            check(preg_match('/^[a-z0-9-]+$/D',$code),'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.');
+            $title=field($row[1],120);
+            $intro=field($row[2],220);
+            $body=field($row[3],5000);
+            $section=$row[4]??'';
+            check(in_array($section,['pengetahuan','berita'],true),'Rubrik tidak valid.');
+            check($role==='admin' || $section==='pengetahuan','Pakar hanya dapat mengelola rubrik pengetahuan.',403);
+        }
+        if ($mode!=='create') {
+            $current=rows('SELECT section FROM posts WHERE slug=? FOR UPDATE',[$code]);
+            check($current,'Entri tidak ditemukan.',404);
+            check($role==='admin' || $current[0][0]==='pengetahuan','Pakar hanya dapat mengelola rubrik pengetahuan.',403);
+        }
+        if ($mode==='delete') queryDb('DELETE FROM posts WHERE slug=?',[$code]);
+        elseif ($mode==='create') queryDb('INSERT INTO posts(slug,title,intro,body,section) VALUES(?,?,?,?,?)',[$code,$title,$intro,$body,$section]);
+        else queryDb('UPDATE posts SET title=?,intro=?,body=?,section=? WHERE slug=?',[$title,$intro,$body,$section,$code]);
+    } elseif ($area==='data-master') {
+        if ($mode==='delete') {
+            $code=field($input['code']??null,16);
+            check(rows('SELECT code FROM faculties WHERE code=? FOR UPDATE',[$code]),'Fakultas tidak ditemukan.',404);
+            queryDb('DELETE FROM faculties WHERE code=?',[$code]);
+        } else {
+            check(is_array($row) && array_is_list($row) && count($row)>=3,'Periksa isi kolom.');
+            $code=field($row[0],16);
+            check(preg_match('/^[A-Za-z0-9_-]{2,16}$/D',$code),'Kode hanya boleh berisi huruf, angka, tanda hubung, atau garis bawah (2–16 karakter).');
+            $label=field($row[1],120);
+            check(in_array($row[2]??'',['Aktif','Nonaktif'],true),'Status tidak valid.');
+            if ($mode==='create') {
+                queryDb('INSERT INTO faculties(code,label,status) VALUES(?,?,?)',[$code,$label,$row[2]]);
+            } else {
+                check(rows('SELECT code FROM faculties WHERE code=? FOR UPDATE',[$code]),'Fakultas tidak ditemukan.',404);
+                queryDb('UPDATE faculties SET label=?,status=? WHERE code=?',[$label,$row[2],$code]);
+            }
+        }
+    } elseif ($area==='gejala') {
+        check(is_array($row) && array_is_list($row) && count($row)>=2,'Periksa isi kolom.');
+        $code=field($row[0],4);
+        check(preg_match('/^G[0-9]{3}$/D',$code),'Kode gejala tidak valid.');
+        $statement=field($row[1],250);
+        check(rows('SELECT code FROM symptoms WHERE code=? FOR UPDATE',[$code]),'Gejala tidak ditemukan.',404);
+        queryDb('UPDATE symptoms SET statement=? WHERE code=?',[$statement,$code]);
+    } elseif ($area==='solusi') {
+        check(is_array($row) && array_is_list($row) && count($row)>=2,'Periksa isi kolom.');
+        $code=field($row[0],16);
+        check(preg_match('/^(P[123])-([1-5])$/D',$code,$rule),'Kode saran tidak valid.');
+        $tip=field($row[1],500);
+        check(rows('SELECT 1 FROM guidance WHERE category=? AND tier=? FOR UPDATE',[$rule[1],$rule[2]]),'Saran tidak ditemukan.',404);
+        queryDb('UPDATE guidance SET tip=? WHERE category=? AND tier=?',[$tip,$rule[1],$rule[2]]);
+    } elseif ($area==='umum') {
+        check(is_array($row) && array_is_list($row) && count($row)>=2,'Periksa isi kolom.');
+        $code=field($row[0],1);
+        check(preg_match('/^[1-5]$/D',$code),'Tingkat tidak valid.');
+        $advice=field($row[1],500);
+        check(rows('SELECT id FROM levels WHERE id=? FOR UPDATE',[$code]),'Tingkat tidak ditemukan.',404);
+        queryDb('UPDATE levels SET advice=? WHERE id=?',[$advice,$code]);
+    } elseif ($area==='diagnosis') {
+        check(is_array($row) && array_is_list($row) && count($row)===6,'Periksa isi kolom.');
+        $code=field($row[0],2);
+        check(in_array($code,['P1','P2','P3'],true) && ($row[1]??'')==='0','Kode kelompok tidak valid.');
         $limits=rows('SELECT tier,minimum FROM thresholds WHERE category=? ORDER BY tier FOR UPDATE',[$code]);
-        check(count($row)===6 && $row[1]==='0');
+        check($limits,'Kelompok tidak ditemukan.',404);
         $prev=-1;
         foreach ($limits as [$tier]) {
-            $min=$row[$tier];
+            $min=$row[$tier]??'';
             check(ctype_digit_safe($min) && (int)$min>$prev && (int)$min<=42,'Ambang harus naik dari 0 hingga paling tinggi 42.');
             $prev=(int)$min;
             queryDb('UPDATE thresholds SET minimum=? WHERE category=? AND tier=?',[$prev,$code,$tier]);
         }
-    } else send(['error'=>'Akses ditolak.'],403);
-    queryDb('INSERT INTO revisions(actor,area,entry_code) VALUES(?,?,?)',[$user['id'],$area,$code]);
+    }
+    queryDb('INSERT INTO revisions(actor,area,entry_code,action) VALUES(?,?,?,?)',[$user['id'],$area,$code,REVISION_ACTIONS[$mode]]);
     $db->commit();
 }
-function ctype_digit_safe($v): bool {
-    return is_string($v) && preg_match('/^[0-9]+$/D',$v);
-}
+
 try {
     $_SESSION['token']??=bin2hex(random_bytes(32));
     if (isset($_GET['install'])) {
@@ -155,7 +220,7 @@ try {
             $id=$db->lastInsertId();
             $version=1;
         } else {
-            $account=queryDb('SELECT id,password_hash,session_version FROM users WHERE username=? AND active=1 AND (local_demo=0 OR ?=1)',[$username,demoAllowed()])->fetch();
+            $account=queryDb('SELECT id,password_hash,session_version FROM users WHERE username=? AND active=1',[$username])->fetch(PDO::FETCH_ASSOC);
             check($account && password_verify($password,$account['password_hash']),'Username atau kata sandi salah, atau akun nonaktif.',401);
             $id=$account['id'];
             $version=$account['session_version'];
@@ -165,10 +230,22 @@ try {
         $_SESSION=['uid'=>$id,'sv'=>$version,'token'=>bin2hex(random_bytes(32))];
     } else {
         check($user,'Silakan masuk kembali.',401);
-        if ($action==='profile' || $action==='screen') requireAccess($user,$action);
-        if ($action==='profile') queryDb('UPDATE users SET name=? WHERE id=?',[field($input['name']??null),$user['id']]);
-        elseif ($action==='edit') edit($user,$input);
-        elseif ($action==='screen' && $user['role']==='mahasiswa') {
+        if ($action==='profile' || $action==='password') requireAccess($user,'profile');
+        if ($action==='screen') requireAccess($user,'screen');
+        if ($action==='profile') {
+            queryDb('UPDATE users SET name=? WHERE id=?',[field($input['name']??null,60),$user['id']]);
+        } elseif ($action==='password') {
+            $current=$input['current']??null;
+            $new=$input['password']??null;
+            $hash=queryDb('SELECT password_hash FROM users WHERE id=?',[$user['id']])->fetchColumn();
+            check(is_string($current) && $current!=='' && password_verify($current,$hash),'Kata sandi saat ini salah.');
+            check(is_string($new) && strlen($new)>=8 && strlen($new)<=72 && !str_contains($new,"\0"),'Gunakan kata sandi baru 8–72 byte.');
+            queryDb('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?',[password_hash($new,PASSWORD_DEFAULT),$user['id']]);
+            session_regenerate_id(true);
+            $_SESSION['sv']=(int)queryDb('SELECT session_version FROM users WHERE id=?',[$user['id']])->fetchColumn();
+        } elseif ($action==='record') {
+            recordChange($user,$input);
+        } elseif ($action==='screen' && $user['role']==='mahasiswa') {
             $db->beginTransaction();
             $kb=knowledge();
             check(($input['version']??'')===hash('sha256',json_encode($kb)),'Aturan berubah. Muat ulang dan ulangi skrining.',409);
@@ -184,7 +261,9 @@ try {
 } catch (InvalidArgumentException $e) {
     send(['error'=>$e->getMessage()],422);
 } catch (Throwable $e) {
-    if (($e->errorInfo[1]??0)===1062) send(['error'=>'Username atau kode sudah digunakan.'],409);
+    $code=$e->errorInfo[1]??0;
+    if ($code===1062) send(['error'=>'Kode, username, atau nama unik sudah digunakan.'],409);
+    if ($code===1451) send(['error'=>'Data masih dipakai oleh entri lain. Ubah statusnya menjadi Nonaktif.'],409);
     error_log('Ruang Pulih: '.get_class($e).' '.$e->getCode());
     if ($_SERVER['REQUEST_METHOD']==='GET' && localInstallAllowed()) {
         send(['install'=>true,'token'=>$_SESSION['token']],503);

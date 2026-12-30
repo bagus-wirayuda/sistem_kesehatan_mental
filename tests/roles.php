@@ -4,7 +4,7 @@ require __DIR__.'/../db.php';
 $db=connect();
 $expected=[
     'admin'=>['profile','reports','edit.pengguna','edit.konten','edit.data-master'],
-    'pakar'=>['profile','knowledge','edit.gejala','edit.solusi','edit.umum','edit.diagnosis'],
+    'pakar'=>['profile','knowledge','edit.gejala','edit.solusi','edit.umum','edit.diagnosis','edit.konten'],
     'mahasiswa'=>['profile','screen','history']
 ];
 foreach ($expected as $role=>$permissions) {
@@ -18,4 +18,4 @@ foreach ($expected as $role=>$permissions) {
         throw new RuntimeException("Periksa akun awal $role pada instalasi uji.");
     }
 }
-echo "Tiga akun awal dan 14 izin sesuai.\n";
+echo "Tiga akun awal dan ".array_sum(array_map('count',$expected))." izin sesuai.\n";

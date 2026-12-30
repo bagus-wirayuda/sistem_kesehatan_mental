@@ -1,0 +1,1 @@
+ALTER TABLE revisions ADD COLUMN action VARCHAR(12) NOT NULL DEFAULT 'ubah';

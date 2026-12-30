@@ -20,7 +20,7 @@ const roles = { mahasiswa:'Mahasiswa', admin:'Admin', pakar:'Pakar' };
 const menus = {
   mahasiswa: [['dashboard','Dashboard','grid'],['skrining','Skrining mandiri','clipboard'],['riwayat','Riwayat skrining','clipboard'],['bantuan','Dukungan kampus','chat'],['pengaturan','Pengaturan','shield']],
   admin: [['dashboard','Dashboard','grid'],['laporan','Laporan','clipboard'],['data-master','Data master','book'],['pengguna','Pengguna','chat'],['konten','Artikel dan berita','book'],['riwayat','Riwayat aktivitas','clipboard'],['pengaturan','Pengaturan','shield']],
-  pakar: [['dashboard','Dashboard','grid'],['basis','Basis pengetahuan','book'],['gejala','Gejala','clipboard'],['bobot','Bobot','clipboard'],['diagnosis','Diagnosis','heart'],['solusi','Saran khusus','chat'],['umum','Saran umum','book'],['riwayat','Riwayat revisi','clipboard'],['pengaturan','Pengaturan','shield']]
+  pakar: [['dashboard','Dashboard','grid'],['basis','Basis pengetahuan','book'],['gejala','Gejala','clipboard'],['bobot','Bobot','clipboard'],['diagnosis','Diagnosis','heart'],['solusi','Saran khusus','chat'],['umum','Saran umum','book'],['konten','Artikel pengetahuan','book'],['riwayat','Riwayat revisi','clipboard'],['pengaturan','Pengaturan','shield']]
 };
 const tables = {
   konten:{columns:['Slug','Judul','Ringkasan','Isi','Rubrik']},
@@ -48,7 +48,6 @@ async function sync(action, payload={}) {
   }
   if(!response.ok) throw Error(data.error);
   if(action==='logout') return;
-  if(data.user?.role==='admin') data.tables.konten=data.posts;
   activeRole=data.user?.role;
   Object.assign(state,data,{names:{[activeRole]:data.user?.name}});
   questions=data.questions?.map(([code,text])=>code+' · '+text) || [];
@@ -163,7 +162,7 @@ const activityChart = () => {
 };
 function report(item) {
   const {kb,results,answers}=item;
-  return `<p>Hasil ini membantu kamu memahami pola keluhan. Aturan ini belum divalidasi secara klinis. Diagnosis memerlukan asesmen profesional.</p>
+  return `<p>Hasil ini membantu kamu memahami pola keluhan, bukan diagnosis. Diagnosis hanya dapat ditetapkan oleh tenaga profesional.</p>
     <div class="grid">${results.map(r=>`<article class="card"><span class="badge">${escape(r.group)} · ${escape(r.level)}</span>
     <h3>${escape(r.name)}</h3><div class="stat">${r.score} <small>/ 42</small></div><progress value="${r.score}" max="42" aria-label="Skor ${escape(r.name)}"></progress><p>${escape(r.tip||r.advice)}</p>${r.tip?`<p class="general">${escape(r.advice)}</p>`:''}
     <details><summary>Perhitungan</summary><p>2 × (${Object.values(r.weights).join(' + ')}) = ${r.score}</p>${r.minimum!==undefined?`<p>Rentang ${escape(r.level)} · ${r.minimum}–${r.maximum}</p>`:''}
@@ -189,13 +188,13 @@ function screening() {
     return `<section class="panel"><h2>Ringkasan skrining</h2>${report(state.result)}<div class="actions">${link('/mahasiswa/bantuan','Dukungan kampus')}<button class="button secondary" data-action="restart">Ulangi skrining</button></div></section>`;
   }
   const i = state.step;
-  return `<form id="screen" class="panel screen"><span class="muted">Pertanyaan ${i+1} dari ${questions.length}</span><progress value="${i+1}" max="${questions.length}" aria-label="Posisi pertanyaan"></progress><p>Pikirkan pengalamanmu selama <strong>dua minggu terakhir</strong>.</p>${i===0?'<p class="notice">Simulasi edukatif, bukan diagnosis. Saat kamu memilih Lihat hasil, jawaban dan hasil akan disimpan di akunmu.</p>':''}<fieldset><legend>${escape(questions[i])}</legend>${options.map((option,index) => `<label class="answer"><input type="radio" name="answer" value="${index}" required ${state.answers[i] === index ? 'checked' : ''}>${escape(option)}</label>`).join('')}</fieldset><div class="between"><button type="button" class="button secondary" data-action="back" ${i === 0 ? 'disabled' : ''}>Kembali</button><button class="button primary" type="submit">${i+1 === questions.length ? 'Lihat hasil' : 'Lanjut'} ${icon('arrow')}</button></div></form>`;
+  return `<form id="screen" class="panel screen"><span class="muted">Pertanyaan ${i+1} dari ${questions.length}</span><progress value="${i+1}" max="${questions.length}" aria-label="Posisi pertanyaan"></progress><p>Pikirkan pengalamanmu selama <strong>dua minggu terakhir</strong>.</p>${i===0?'<p class="notice">Hasil skrining bukan diagnosis. Jawabanmu disimpan di riwayat akunmu saat kamu memilih Lihat hasil.</p>':''}<fieldset><legend>${escape(questions[i])}</legend>${options.map((option,index) => `<label class="answer"><input type="radio" name="answer" value="${index}" required ${state.answers[i] === index ? 'checked' : ''}>${escape(option)}</label>`).join('')}</fieldset><div class="between"><button type="button" class="button secondary" data-action="back" ${i === 0 ? 'disabled' : ''}>Kembali</button><button class="button primary" type="submit">${i+1 === questions.length ? 'Lihat hasil' : 'Lanjut'} ${icon('arrow')}</button></div></form>`;
 }
 function rowsFor(page) { return state.tables[page] || []; }
 function manage(page) {
   const {columns} = tables[page];
   const rows = rowsFor(page);
-  const notes = {basis:'P1 = Stres · P2 = Depresi · P3 = Gangguan kecemasan. Setiap gejala dengan bobot positif mengaktifkan kelompoknya. Skor = 2 × jumlah bobot per kelompok.',diagnosis:'P1 = Stres · P2 = Depresi · P3 = Gangguan kecemasan. Setiap angka adalah skor minimum inklusif. Perubahan berlaku untuk skrining baru.',solusi:'Saran untuk setiap kombinasi kelompok dan tingkat. Tinjau sebelum digunakan.',umum:'Saran per tingkat berlaku untuk ketiga kelompok.',pengguna:'Pengguna mendaftar sebagai mahasiswa. Periksa identitas sebelum memberikan akses khusus.'};
+  const notes = {konten:'Artikel pengetahuan tampil di Pusat pengetahuan. Berita tampil di Berita kampus. Pakar hanya mengelola rubrik pengetahuan.',gejala:'Pernyataan dapat diubah. Instrumen tetap 21 butir dengan 7 butir per kelompok sesuai makalah, sehingga butir tidak ditambah atau dihapus.',basis:'P1 = Stres · P2 = Depresi · P3 = Gangguan kecemasan. Setiap gejala dengan bobot positif mengaktifkan kelompoknya. Skor = 2 × jumlah bobot per kelompok.',diagnosis:'P1 = Stres · P2 = Depresi · P3 = Gangguan kecemasan. Setiap angka adalah skor minimum inklusif. Perubahan berlaku untuk skrining baru.',solusi:'Saran untuk setiap kombinasi kelompok dan tingkat. Tinjau sebelum digunakan.',umum:'Saran per tingkat berlaku untuk ketiga kelompok.',pengguna:'Pengguna mendaftar sebagai mahasiswa. Periksa identitas sebelum memberikan akses khusus.'};
   if(page==='basis') {
     const levels=tables.diagnosis.columns.slice(1);
     const rules=rowsFor('diagnosis').flatMap(([code,...limits])=>limits.map((min,i)=>[
@@ -207,11 +206,13 @@ function manage(page) {
       ${table(['Kelompok','Skor','Tingkat','Kode saran'],rules)}</section>`;
   }
   if(tables[page].readonly) return `<section class="panel"><p>${notes[page]||'Bobot jawaban sesuai makalah.'}</p>${table(columns,rows)}</section>`;
-  return `<section class="panel"><div class="between"><h2>Daftar entri</h2>${['data-master','konten'].includes(page)?'<button class="button primary" data-action="new">Tambah entri</button>':''}</div><p>${notes[page]||""}</p><div class="fields"><label>Cari entri<input id="search" type="search" placeholder="Cari berdasarkan isi tabel"></label></div><div id="records">${records(columns, rows)}</div></section><dialog id="editor"></dialog>`;
+  return `<section class="panel"><div class="between"><h2>Daftar entri</h2>${['data-master','konten'].includes(page)?'<button class="button primary" data-action="new">Tambah entri</button>':''}</div><p>${notes[page]||""}</p><div class="fields"><label>Cari entri<input id="search" type="search" placeholder="Cari berdasarkan isi tabel"></label></div><div id="records">${records(page, rows)}</div></section><dialog id="editor"></dialog>`;
 }
-function records(columns, rows, query = '') {
+function records(page, rows, query = '') {
+  const {columns} = tables[page];
+  const deletable = ['konten','data-master'].includes(page);
   const values = rows.map((row, i) => ({row, i})).filter(({row}) => row.join(' ').toLowerCase().includes(query));
-  return `<div class="tablewrap"><table><thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join('')}<th scope="col">Aksi</th></tr></thead><tbody>${values.map(({row,i}) => `<tr>${row.map(value => `<td>${escape(String(value).length>140 ? String(value).slice(0,137)+'…' : value)}</td>`).join('')}<td><button class="button plain" data-action="edit" data-index="${i}" aria-label="Edit ${escape(row[0])}">Edit</button></td></tr>`).join('') || `<tr><td colspan="${columns.length+1}">Entri tidak ditemukan.</td></tr>`}</tbody></table></div>`;
+  return `<div class="tablewrap"><table><thead><tr>${columns.map(column => `<th scope="col">${column}</th>`).join('')}<th scope="col">Aksi</th></tr></thead><tbody>${values.map(({row,i}) => `<tr>${row.map(value => `<td>${escape(String(value).length>140 ? String(value).slice(0,137)+'…' : value)}</td>`).join('')}<td class="row-actions"><button class="button plain" data-action="edit" data-index="${i}" aria-label="Ubah ${escape(row[0])}">Ubah</button>${deletable ? `<button class="button plain" data-action="delete" data-index="${i}" aria-label="Hapus ${escape(row[0])}">Hapus</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="${columns.length+1}">Entri tidak ditemukan.</td></tr>`}</tbody></table></div>`;
 }
 function workspace(role, page) {
   const entry = page === 'profil' ? ['profil','Profil'] : menus[role].find(item => item[0] === page);
@@ -221,11 +222,11 @@ function workspace(role, page) {
     if (page === 'dashboard') body = dashboard(role);
     if (page === 'bantuan') body = help();
     if (page === 'skrining') body = screening();
-    if (page === 'riwayat') body = role === 'mahasiswa' ? history() : `<section class="panel"><h2>Perubahan saya</h2>${table(['Waktu','Aktivitas','Kode'],state.logs)}</section>`;
+    if (page === 'riwayat') body = role === 'mahasiswa' ? history() : `<section class="panel"><h2>Perubahan saya</h2>${table(['Waktu','Aksi','Area','Kode'],state.logs)}</section>`;
     if (page === 'laporan') body = `${activityChart()}<section class="panel"><div class="between"><h2>Ringkasan mingguan</h2><button class="button secondary" data-action="download">Unduh CSV</button></div>${table(['Periode','Skrining selesai'],state.weekly)}</section>`;
     if (Object.hasOwn(tables,page)) body = manage(page);
     if (page === 'profil') body = `<section class="panel screen profile-card"><span class="tileIcon">${icon('user')}</span><div><h2>${escape(state.names[role] || roles[role])}</h2><p>${roles[role]}${state.user.faculty?' · '+escape(state.user.faculty):''}</p></div>${link(`/${role}/pengaturan`,'Edit profil','secondary')}</section>`;
-    if (page === 'pengaturan') body = `<form id="settings" class="panel screen"><h2>Nama tampilan</h2><div class="fields"><label>Nama lengkap<input name="name" autocomplete="name" value="${escape(state.names[role] || roles[role])}" maxlength="60" required></label></div><button class="button primary" type="submit">Simpan perubahan</button><p id="status" class="status" role="status"></p></form>`;
+    if (page === 'pengaturan') body = `<form id="settings" class="panel screen"><h2>Nama tampilan</h2><div class="fields"><label>Nama lengkap<input name="name" autocomplete="name" value="${escape(state.names[role] || roles[role])}" maxlength="60" required></label></div><button class="button primary" type="submit">Simpan perubahan</button><p id="status" class="status" role="status"></p></form><form id="password" class="panel screen"><h2>Ubah kata sandi</h2><div class="fields"><label>Kata sandi saat ini<input type="password" name="current" autocomplete="current-password" required></label><label>Kata sandi baru<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required></label></div><button class="button primary" type="submit">Ubah kata sandi</button><p class="status" role="status"></p><small>Sesi di perangkat lain akan berakhir setelah kata sandi diubah.</small></form>`;
   }
   const description = page === 'skrining' ? 'Refleksi singkat tentang kondisi mentalmu.' : '';
   return `<div class="workspace"><aside class="side">${brand()}<small>Ruang ${roles[role].toLowerCase()}</small><nav aria-label="Menu ${roles[role]}">${menus[role].map(([key,label,symbol]) => `<a href="#/${role}/${key}" ${page === key ? 'aria-current="page"' : ''}>${icon(symbol)}${label}</a>`).join('')}</nav></aside><div><header class="worktop"><a href="#/${role}/dashboard" class="work-label">Ruang ${roles[role].toLowerCase()}</a>${accountMenu(role)}</header><main class="workmain" id="main"><h1>${title}</h1>${description ? `<p class="intro">${description}</p>` : ''}${body}</main></div></div>`;
@@ -302,7 +303,7 @@ document.addEventListener('click', event => {
 app.addEventListener('input', event => {
   if (event.target.id !== 'search') return;
   const {page} = getRoute();
-  document.querySelector('#records').innerHTML = records(tables[page].columns,rowsFor(page),event.target.value.trim().toLowerCase());
+  document.querySelector('#records').innerHTML = records(page,rowsFor(page),event.target.value.trim().toLowerCase());
 });
 function refreshScreen() {
   render();
@@ -334,9 +335,13 @@ app.addEventListener('submit', async event => {
         state.result=state.history[0];
       }
       refreshScreen();
+    } else if(form.id==='password') {
+      await sync('password',values);
+      form.reset();
+      form.querySelector('.status').textContent='Kata sandi diperbarui. Sesi di perangkat lain telah diakhiri.';
     } else if(form.id==='edit-entry') {
       const row=tables[page].columns.map((_,i)=>values['field'+i].trim());
-      await sync('edit',{area:page,row,create:Number(form.dataset.index)<0});
+      await sync('record',{area:page,mode:Number(form.dataset.index)<0?'create':'update',row});
       render();
     }
   } catch(error) {
@@ -390,13 +395,21 @@ app.addEventListener('click', async event => {
     const editor = document.querySelector('#editor');
     editor.innerHTML = `<form id="edit-entry" data-index="${selected}"><h2>${selected < 0 ? 'Tambah entri' : 'Edit entri'}</h2><div class="fields">${tables[page].columns.map((label,i)=>{
       const val=escape(row[i]??'');
-      const choices=label==='Rubrik'?['berita','pengetahuan']:label==='Status'?['Aktif','Nonaktif']:label==='Peran'?Object.keys(roles):null;
+      const choices=label==='Rubrik'?(activeRole==='admin'?['berita','pengetahuan']:['pengetahuan']):label==='Status'?['Aktif','Nonaktif']:label==='Peran'?Object.keys(roles):null;
       const locked=(i===0 && selected>=0) || ['Kelompok','Tingkat','Username','Normal'].includes(label);
       const input=['Isi','Saran edukatif','Pernyataan'].includes(label) ? `<textarea name="field${i}" maxlength="${label==='Isi'?5000:label==='Pernyataan'?250:500}" rows="6" required>${val}</textarea>` : choices ? `<select name="field${i}">${choices.map(v=>`<option ${v===val?'selected':''}>${v}</option>`).join('')}</select>` :
         `<input name="field${i}" value="${val}" maxlength="${label==='Ringkasan'?220:page==='solusi'?500:page==='gejala'?250:120}" required ${locked?'readonly':''}>`;
       return `<label>${label}${input}</label>`;
     }).join('')}</div><div class="actions"><button class="button primary" type="submit">Simpan</button><button class="button secondary" type="button" data-action="cancel">Batal</button></div><p class="status" role="status"></p></form>`;
     editor.showModal();
+  }
+  if (action === 'delete') {
+    const row = rowsFor(page)[Number(index)];
+    if (!row || !confirm(`Hapus ${row[0]}? Tindakan ini tidak dapat dibatalkan.`)) return;
+    try {
+      await sync('record',{area:page,mode:'delete',code:String(row[0])});
+      render();
+    } catch(error) { alert(error.message); }
   }
   if (action === 'cancel') document.querySelector('#editor').close();
   if (action === 'download') {

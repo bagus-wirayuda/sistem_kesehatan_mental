@@ -29,7 +29,7 @@ function createLocalAccount(PDO $admin): void {
     $password=bin2hex(random_bytes(24));
     $admin->exec("CREATE USER '$user'@'localhost' IDENTIFIED BY '$password'");
     try {
-        $admin->exec("GRANT SELECT, INSERT, UPDATE ON ruang_pulih.* TO '$user'@'localhost'");
+        $admin->exec("GRANT SELECT, INSERT, UPDATE, DELETE ON ruang_pulih.* TO '$user'@'localhost'");
         $test=new PDO('mysql:host=127.0.0.1;dbname=ruang_pulih',$user,$password);
         $test->query('SELECT 1 FROM users LIMIT 0');
         $config="<?php
